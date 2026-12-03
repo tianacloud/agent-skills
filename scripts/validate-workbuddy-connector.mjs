@@ -28,10 +28,15 @@ try {
   assert.deepEqual(cli.runtime, { type: 'node', version: '>=22' });
   assert.equal(cli.authWaitForExit, true);
   assert.equal(cli.authUrlDomain, 'console.tianacloud.com');
+  assert.equal(cli.versionCheck?.minVersion, '1.0.36');
+  assert.equal(cli.versionCheck?.versionPattern, '(\\d+\\.\\d+\\.\\d+)');
+  const versionMatch = new RegExp(cli.versionCheck.versionPattern).exec('tiana 1.0.38 (helper-contract 2)\n');
+  assert.equal(versionMatch?.[1], '1.0.38');
   for (const platform of ['darwin', 'linux', 'win32']) {
     const npm = platform === 'win32' ? 'npm.cmd' : 'npm';
     const tiana = platform === 'win32' ? 'tiana.cmd' : 'tiana';
     assert.equal(cli.init[platform], `${npm} install -g @tianacloud/cli@latest --registry=https://registry.npmjs.org/`);
+    assert.equal(cli.versionCheck.command[platform], `${tiana} version`);
     assert.equal(cli.auth[platform], `${tiana} login --no-open`);
     assert.equal(cli.status[platform], `${tiana} status`);
     assert.equal(cli.unAuth[platform], `${tiana} logout`);

@@ -16,7 +16,8 @@ dependencies enabled. Tiana Git operations additionally require native Git.
 The declared minimum WorkBuddy version (4.24.0) covers these fields and localized
 metadata; their meanings are documented by [WorkBuddy](https://open.workbuddy.cn/docs/connector).
 
-Use CLI 1.0.17 or a newer stable release. On first use in a session, Skills check
+Use CLI 1.0.36 or a newer stable release (`cli.json` declares `versionCheck.minVersion`
+so WorkBuddy re-runs `init` when a machine already has an older CLI installed). On first use in a session, Skills check
 the installed CLI and npm updates. Missing or below-baseline CLI installations
 may be repaired automatically. Other CLI and Skills upgrades require user
 confirmation of the package and target version before installation; declining

@@ -1,6 +1,6 @@
 # 开始使用
 
-在 Agent 实际执行命令的环境检查 `tiana version --json`；构建默认来源非空且非 `cli` 的渠道专用入口按[宿主说明](connector-updates.md)安装与更新。本技能要求 CLI 1.0.24 或更新正式版，具备分步登录、sqlite、git、web、file、list-template/init-template 和 version check。npm 托管的 CLI 不存在或版本低于基线时，自动执行下面的 npm latest 安装并重新核验；版本无法核实时先排查实际错误，核验通过后再执行资源操作。
+在 Agent 实际执行命令的环境检查 `tiana version --json`；构建默认来源非空且非 `cli` 的渠道专用入口按[宿主说明](connector-updates.md)安装与更新。本技能要求 CLI 1.0.36 或更新正式版，具备分步登录、sqlite、git、web（含 bindings）、file、third-party-service、list-template/init-template 和 version check。npm 托管的 CLI 不存在或版本低于基线时，自动执行下面的 npm latest 安装并重新核验；版本无法核实时先排查实际错误，核验通过后再执行资源操作。
 
 连接器环境中，安装或更新前先按[宿主说明](connector-updates.md)定位实际 Node/npm、CLI 安装 prefix 和技能根目录，沿用宿主运行环境。
 

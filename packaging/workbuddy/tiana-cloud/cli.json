@@ -8,6 +8,15 @@
     "linux": "npm install -g @tianacloud/cli@latest --registry=https://registry.npmjs.org/",
     "win32": "npm.cmd install -g @tianacloud/cli@latest --registry=https://registry.npmjs.org/"
   },
+  "versionCheck": {
+    "minVersion": "1.0.36",
+    "command": {
+      "darwin": "tiana version",
+      "linux": "tiana version",
+      "win32": "tiana.cmd version"
+    },
+    "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+  },
   "auth": {
     "darwin": "tiana login --no-open",
     "linux": "tiana login --no-open",
