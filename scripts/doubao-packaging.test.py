@@ -66,12 +66,17 @@ class DoubaoPackagingTest(unittest.TestCase):
                     if name == 'skills/tiana/SKILL.md':
                         text = actual.decode()
                         self.assertIn('tiana_cli_auth_code', text)
+                        self.assertIn('tiana.exe status --auth-only --json', text)
                         self.assertIn('tiana.exe login --code', text)
+                        self.assertIn(r'$(npm.cmd prefix -g)\tiana.cmd', text)
+                        self.assertNotIn(r'$(npm.cmd prefix -g)\tiana.exe', text)
                         continue
                     if name == 'skills/tiana/references/getting-started.md':
                         text = actual.decode()
                         self.assertIn('tiana_cli_auth_code', text)
                         self.assertIn('tiana.exe login --code', text)
+                        self.assertIn(r'$(npm.cmd prefix -g)\tiana.cmd', text)
+                        self.assertNotIn(r'$(npm.cmd prefix -g)\tiana.exe', text)
                         continue
                     if name.endswith('/SKILL.md'):
                         actual = re.sub(rb'^  (?:display_name|display_description|icon):.*\n', b'', actual, flags=re.M)

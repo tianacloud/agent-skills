@@ -76,12 +76,24 @@ def build(SOURCE, OUT, CLI, SKILLS, cli_source, source_info):
             label, description = labels[skill]
             text = text.replace('metadata:\n', 'metadata:\n  icon: \"./assets/icon.png\"\n  display_name: ' + json.dumps(label, ensure_ascii=False) + '\n  display_description: ' + json.dumps(description, ensure_ascii=False) + '\n', 1)
         if name == 'skills/tiana/SKILL.md':
-            snippet = (ROOT / 'packaging/doubao/mcp-login-skill.md').read_text(encoding='utf-8').strip().replace('tiana.cmd', 'tiana.exe')
+            snippet = (
+                (ROOT / 'packaging/doubao/mcp-login-skill.md')
+                .read_text(encoding='utf-8')
+                .strip()
+                .replace('tiana.cmd status', 'tiana.exe status')
+                .replace('tiana.cmd login', 'tiana.exe login')
+            )
             marker = '\n## 凭据与结果\n'
             assert marker in text, 'tiana/SKILL.md missing section marker for MCP login injection'
             text = text.replace(marker, '\n' + snippet + '\n' + marker, 1)
         elif name == 'skills/tiana/references/getting-started.md':
-            snippet = (ROOT / 'packaging/doubao/mcp-login-getting-started.md').read_text(encoding='utf-8').strip().replace('tiana.cmd', 'tiana.exe')
+            snippet = (
+                (ROOT / 'packaging/doubao/mcp-login-getting-started.md')
+                .read_text(encoding='utf-8')
+                .strip()
+                .replace('tiana.cmd status', 'tiana.exe status')
+                .replace('tiana.cmd login', 'tiana.exe login')
+            )
             marker = '\n## 对话中的登录\n'
             assert marker in text, 'tiana/references/getting-started.md missing section marker for MCP login injection'
             text = text.replace(marker, marker + '\n' + snippet + '\n', 1)
