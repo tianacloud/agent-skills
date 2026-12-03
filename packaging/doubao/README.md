@@ -8,9 +8,9 @@
 ./scripts/doubao_packaging_v2
 ```
 
-脚本从当前检出读取版本和 Skills，生成 `dist/doubao/tiana-doubao-plugin-<版本>.zip`，并输出 ZIP 的绝对路径。可以用 `--output <目录>` 指定输出目录。ZIP 根目录包含 `plugin.json`、`com.doubao/cli.json`、展示和会话图标、许可证及五个完整 Skill 目录。各 Skill 保留正文、引用、脚本和资源，打包时补充展示名称、简介及图标。
+脚本从当前检出读取版本和 Skills，生成 `dist/doubao/tiana-doubao-plugin-<版本>.zip`，并输出 ZIP 的绝对路径。可以用 `--output <目录>` 指定输出目录，用 `--mcp-url <HTTPS 地址>` 覆盖 `mcp.json` 中的远程 MCP 地址（默认 `https://console.tianacloud.com/mcp/doubao`）。ZIP 根目录包含 `plugin.json`、`mcp.json`、`com.doubao/cli.json`、展示和会话图标、许可证及五个完整 Skill 目录。各 Skill 保留正文、引用、脚本和资源，打包时补充展示名称、简介、图标，并仅在豆包副本的入口技能中注入 MCP 一次性交接码登录 CLI 指引（不修改规范 `skills/` 源，也不改动原有的 Skills 更新说明）。
 
-豆包客户端通过 npm 安装正式版 CLI。登录命令传入 `--from doubao`，状态检查读取 `tiana status --auth-only --json` 输出中的 `logged_in`。
+豆包客户端通过 `mcp.json` 完成标准 MCP OAuth DCR 登录，并通过 `com.doubao/cli.json` 自动安装正式版 CLI（`cli.json` 不再声明独立 `auth`/`status`，避免双授权入口）。需要本地执行 CLI 时，由模型调用 `tiana_cli_auth_code` 取得 60 秒单次交接码并执行 `tiana login --code "<code>" --json` 完成免登落盘。
 
 脚本默认将 [Tiana 指定的政策地址](https://console.tianacloud.com/docs/terms-of-use)写入 `privacyPolicyUrl`。如地址变更，可通过 `--privacy-policy-url` 指定新的 HTTPS 地址。上传 ZIP 时，提交版本应与 `plugin.json` 一致。使用 Doubao Dev CLI 上传时，先解压到插件项目目录，再执行 `dbx upload --cwd <插件项目目录>`。后续上传同一插件的新版本时使用已关联平台草稿的项目目录。正式上线前在声明支持的豆包 PC 环境验证安装、版本、帮助、登录、登出和一次无副作用业务调用。
 

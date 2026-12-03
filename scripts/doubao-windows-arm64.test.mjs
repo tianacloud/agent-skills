@@ -62,7 +62,13 @@ for (const channel of ['v1', 'v2']) {
       assert.ok(entry);
       assert.equal(createHash('sha256').update(await fs.readFile(binary)).digest('hex'), entry.binary_sha256);
     } else {
+      const mcp = JSON.parse(await fs.readFile(path.join(plugin, 'mcp.json')));
+      assert.equal(mcp.mcpServers['tiana-cloud'].type, 'streamable-http');
+      assert.equal(mcp.mcpServers['tiana-cloud'].url, 'https://console.tianacloud.com/mcp/doubao');
       cli = JSON.parse(await fs.readFile(path.join(plugin, 'com.doubao/cli.json'))).connectors.tiana;
+      assert.equal(cli.auth, undefined);
+      assert.equal(cli.status, undefined);
+      assert.equal(cli.unAuth, undefined);
       const prefix = path.join(directory, 'npm prefix');
       const originalPath = Object.entries(env).find(([key]) => key.toLowerCase() === 'path')[1];
       for (const key of Object.keys(env)) if (key.toLowerCase() === 'path') delete env[key];
@@ -122,12 +128,24 @@ for (const channel of ['v1', 'v2']) {
     env.TIANA_API_ORIGIN = `http://127.0.0.1:${server.address().port}`;
     async function status(expected) {
       const before = calls;
-      const result = await run(cli.status.win32[0]);
+      const statusCmd = channel === 'v1' ? cli.status.win32[0] : 'tiana.cmd status --auth-only --json';
+      const statusRegex = channel === 'v1' ? cli.statusMatchRegex : String.raw`"logged_in"\s*:\s*true\b`;
+      const result = await run(statusCmd);
       assert.equal(JSON.parse(result.stdout).data.logged_in, expected);
-      assert.equal(new RegExp(cli.statusMatchRegex).test(result.stdout), expected);
+      assert.equal(new RegExp(statusRegex).test(result.stdout), expected);
       assert.equal(calls, before);
     }
     await status(false);
+    if (channel === 'v2') {
+      const exchangedBefore = exchanges;
+      const res = await run('tiana.cmd login --code ch_ah_fixture.secret.auth --json', false);
+      assert.equal(exchanges, exchangedBefore + 1);
+      assert.equal(JSON.parse(res.stdout).data.logged_in, true);
+      await status(true);
+      await run('tiana.cmd logout', false);
+      await status(false);
+      return;
+    }
     for (const mode of ['text', 'json']) {
       approved = false;
       const before = transactions, exchangedBefore = exchanges;

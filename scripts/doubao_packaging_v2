@@ -15,6 +15,8 @@ PACKAGING = ROOT / 'packaging/doubao'
 ICON = 'com.doubao/assets/icon.png'
 SKILL_ICON = 'assets/icon.png'
 PRIVACY_POLICY_URL = 'https://console.tianacloud.com/docs/terms-of-use'
+DEFAULT_MCP_URL = 'https://console.tianacloud.com/mcp/doubao'
+MCP_SERVER_KEY = 'tiana-cloud'
 MAX_ENTRIES = 1024
 MAX_FILE_BYTES = 2_000_000
 MAX_PACKAGE_BYTES = 16_000_000
@@ -59,10 +61,51 @@ def add_skill_display(content, skill):
     return header.replace(metadata, metadata + display, 1) + delimiter + body
 
 
-def build(output_dir, privacy_policy_url):
+def validate_mcp_url(mcp_url):
+    parsed = urlsplit(mcp_url)
+    host = (parsed.hostname or '').lower()
+    if (
+        parsed.scheme != 'https'
+        or not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+        or host in {'localhost', '127.0.0.1', '::1'}
+    ):
+        raise ValueError('--mcp-url requires a public absolute HTTPS URL without localhost, credentials, or fragment')
+
+
+def inject_mcp_login_guidance(markdown, skill, relative_path):
+    if skill != 'tiana':
+        return markdown
+    if relative_path == 'SKILL.md':
+        snippet = (PACKAGING / 'mcp-login-skill.md').read_text(encoding='utf-8').strip()
+        marker = '\n## 凭据与结果\n'
+        if marker not in markdown:
+            raise ValueError('tiana/SKILL.md is missing expected section marker for MCP login injection')
+        return markdown.replace(marker, '\n' + snippet + '\n' + marker, 1)
+    if relative_path == 'references/getting-started.md':
+        snippet = (PACKAGING / 'mcp-login-getting-started.md').read_text(encoding='utf-8').strip()
+        marker = '\n## 对话中的登录\n'
+        if marker not in markdown:
+            raise ValueError('tiana/references/getting-started.md is missing expected section marker for MCP login injection')
+        return markdown.replace(marker, marker + '\n' + snippet + '\n', 1)
+    return markdown
+
+
+def build(output_dir, privacy_policy_url, mcp_url=DEFAULT_MCP_URL):
     url = urlsplit(privacy_policy_url)
     if url.scheme != 'https' or not url.hostname:
         raise ValueError('--privacy-policy-url requires an absolute HTTPS URL')
+    validate_mcp_url(mcp_url)
+    cli_config = json.loads((PACKAGING / 'cli.json').read_text(encoding='utf-8'))
+    if MCP_SERVER_KEY in cli_config.get('connectors', {}):
+        raise ValueError('MCP server key must not collide with any CLI connector name')
+    mcp_config = json.loads((PACKAGING / 'mcp.json').read_text(encoding='utf-8'))
+    if list(mcp_config.get('mcpServers', {})) != [MCP_SERVER_KEY]:
+        raise ValueError(f'packaging/doubao/mcp.json must declare only {MCP_SERVER_KEY}')
+    mcp_config['mcpServers'][MCP_SERVER_KEY]['url'] = mcp_url
+
     manifest = json.loads((ROOT / 'plugin.json').read_text(encoding='utf-8'))
     manifest.setdefault('extensions', {})['com.doubao'] = {
         'displayName': {'zh': 'Tiana Cloud'},
@@ -71,10 +114,18 @@ def build(output_dir, privacy_policy_url):
         'chatIcon': f'./{ICON}',
         'privacyPolicyUrl': privacy_policy_url,
         'isMinorIncluded': 'true',
+        'mcpServers': {
+            MCP_SERVER_KEY: {
+                'displayName': {'zh': 'Tiana Cloud'},
+                'displayDescription': {'zh': '通过 MCP 完成 Tiana Cloud 账号授权、查询账号与空间状态，并签发本地 CLI 一次性登录交接码。'},
+                'icon': f'./{ICON}',
+            }
+        },
     }
     icon = (PACKAGING / 'assets/icon.png').read_bytes()
     entries = {
         'plugin.json': (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode(),
+        'mcp.json': (json.dumps(mcp_config, ensure_ascii=False, indent=2) + '\n').encode(),
         'com.doubao/cli.json': (PACKAGING / 'cli.json').read_bytes(),
         ICON: icon,
         'LICENSE': (ROOT / 'LICENSE').read_bytes(),
@@ -103,12 +154,14 @@ def build(output_dir, privacy_policy_url):
             if file.stat().st_size > MAX_FILE_BYTES:
                 raise ValueError(f'{relative} exceeds the 2 MB file limit')
             content = file.read_bytes()
+            rel_in_skill = file.relative_to(directory).as_posix()
             if file.suffix == '.md':
                 markdown = content.decode()
                 if file == entrypoint:
                     markdown = add_skill_display(markdown, directory.name)
+                markdown = inject_mcp_login_guidance(markdown, directory.name, rel_in_skill)
                 content = rename_skill_references(markdown).encode()
-            entries[f'{archive_dir}/{file.relative_to(directory).as_posix()}'] = content
+            entries[f'{archive_dir}/{rel_in_skill}'] = content
         entries[f'{archive_dir}/{SKILL_ICON}'] = icon
 
     if len(entries) > MAX_ENTRIES or sum(map(len, entries.values())) > MAX_UNPACKED_BYTES:
@@ -139,9 +192,11 @@ def main():
                         help='directory for the generated Plugin ZIP (default: dist/doubao)')
     parser.add_argument('--privacy-policy-url', default=PRIVACY_POLICY_URL,
                         help='override the published HTTPS privacy policy URL in the plugin manifest')
+    parser.add_argument('--mcp-url', default=DEFAULT_MCP_URL,
+                        help='override the remote Streamable HTTP MCP endpoint URL in mcp.json')
     args = parser.parse_args()
     try:
-        print(build(args.output.resolve(), args.privacy_policy_url))
+        print(build(args.output.resolve(), args.privacy_policy_url, args.mcp_url))
     except (OSError, ValueError) as error:
         parser.exit(1, f'{error}\n')
 
