@@ -75,6 +75,16 @@ def build(SOURCE, OUT, CLI, SKILLS, cli_source, source_info):
             skill = name.split('/')[1]
             label, description = labels[skill]
             text = text.replace('metadata:\n', 'metadata:\n  icon: \"./assets/icon.png\"\n  display_name: ' + json.dumps(label, ensure_ascii=False) + '\n  display_description: ' + json.dumps(description, ensure_ascii=False) + '\n', 1)
+        if name == 'skills/tiana/SKILL.md':
+            snippet = (ROOT / 'packaging/doubao/mcp-login-skill.md').read_text(encoding='utf-8').strip().replace('tiana.cmd', 'tiana.exe')
+            marker = '\n## 凭据与结果\n'
+            assert marker in text, 'tiana/SKILL.md missing section marker for MCP login injection'
+            text = text.replace(marker, '\n' + snippet + '\n' + marker, 1)
+        elif name == 'skills/tiana/references/getting-started.md':
+            snippet = (ROOT / 'packaging/doubao/mcp-login-getting-started.md').read_text(encoding='utf-8').strip().replace('tiana.cmd', 'tiana.exe')
+            marker = '\n## 对话中的登录\n'
+            assert marker in text, 'tiana/references/getting-started.md missing section marker for MCP login injection'
+            text = text.replace(marker, marker + '\n' + snippet + '\n', 1)
         entries[name] = text.encode()
 
     def render(text):
@@ -101,20 +111,22 @@ def build(SOURCE, OUT, CLI, SKILLS, cli_source, source_info):
                 assert key in text
     skills_file = f'tiana-skills-{SKILLS}.zip'
     write_zip(skills_file, entries)
+    mcp_config = json.loads((ROOT / 'packaging/doubao/mcp.json').read_text(encoding='utf-8'))
+    (OUT / 'mcp.json').write_text(json.dumps(mcp_config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (OUT / 'CLI-接入配置与技术手册.md').write_text(render((ROOT / 'packaging/doubao/manual.md').read_text()))
-    (OUT / 'packages.json').write_text(json.dumps(dict(cli_version=CLI, skills_version=SKILLS, skills=list(labels), packages=items), ensure_ascii=False, indent=2) + '\n')
+    (OUT / 'packages.json').write_text(json.dumps(dict(cli_version=CLI, skills_version=SKILLS, skills=list(labels), mcp_server=mcp_config['mcpServers']['tiana-cloud'], packages=items), ensure_ascii=False, indent=2) + '\n')
     (OUT / 'cli-source.json').write_text(json.dumps({**source_info, 'default_acquisition_source': ACQUISITION_SOURCE}, ensure_ascii=False, indent=2) + '\n')
     (OUT / 'source-integrities.json').write_text(json.dumps(pack_info, ensure_ascii=False, indent=2) + '\n')
-    (OUT / 'README.md').write_text(f"""# TianaCloud 豆包 CLI 人工接入材料
+    (OUT / 'README.md').write_text(f"""# TianaCloud 豆包人工接入材料（远程 MCP OAuth DCR + 分平台原生 CLI）
 
 固定 CLI {CLI} / Skills {SKILLS}。
 
-1. 提交 CLI-接入配置与技术手册.md 中的问卷字段与命令配置。
-2. 分平台提交六个 tiana_<os>_<arch>.zip，根目录仅一个可执行文件；Linux/macOS 为 tiana，Windows 为 tiana.exe。
-3. 提供 {skills_file}，包含 {len(labels)} 个技能、引用资料及各自图标，由豆包接入团队加载。
-4. packages.json 为附件清单。CLI 源码版本与构建来源见 cli-source.json，Skills npm 包完整性见 source-integrities.json；附件摘要见 SHA256SUMS。运行与联调范围见 TEST-RESULTS.md。
+1. 按 `mcp.json` 与 `CLI-接入配置与技术手册.md` 配置远程 MCP（`https://console.tianacloud.com/mcp/doubao`，Streamable HTTP + 标准 MCP OAuth 2.1 DCR）作为唯一用户授权入口；CLI 不再配置独立登录/状态入口，避免双授权入口。
+2. 分平台提交六个 `tiana_<os>_<arch>.zip`，根目录仅一个原生可执行文件（Linux/macOS 为 `tiana`，Windows 为 `tiana.exe`，内置 `tiana login --code` 一次性交接码免登能力）。
+3. 提供 `{skills_file}`，包含 {len(labels)} 个技能、引用资料及各自图标，入口技能副本已注入 MCP 一次性交接码衔接 CLI 指引，由豆包接入团队加载。
+4. `packages.json` 为附件清单。CLI 源码版本与构建来源见 `cli-source.json`，Skills npm 包完整性见 `source-integrities.json`；附件摘要见 `SHA256SUMS`。运行与联调范围见 `TEST-RESULTS.md`。
 
-依据：https://bytedance.larkoffice.com/docx/J5o2dZK8hoJItxxNQyocHgRzncb 第 4.5 节（已核对 revision 1507）。本材料用于已在对接的 CLI 人工配置流程。
+依据：https://bytedance.larkoffice.com/docx/J5o2dZK8hoJItxxNQyocHgRzncb。本材料用于豆包工作人员人工配置与上架流程。
 """)
     for item in items:
         with zipfile.ZipFile(OUT / item['file_name']) as archive:
@@ -128,7 +140,8 @@ CLI {CLI} / Skills {SKILLS}。
 - 已校验输入 Skills npm 包 SHA-512 和版本；CLI 从 cli-source.json 记录的源码构建六个平台版本。
 - 已校验六个平台 ZIP 的唯一根目录入口、CRC 和构建二进制 SHA-256；Linux/macOS 执行权限为 0755。
 - 已校验五个技能目录、展示字段、版本及本技能内的 Markdown 文件引用。
-- 技能来自指定 npm 正式版，仅补充展示元数据及图标；业务正文、参考资料及脚本保持来源内容。
+- 技能来自指定 npm 正式版，补充展示元数据、图标以及仅面向豆包副本的 MCP 一次性交接码衔接 CLI 指引；其余业务正文、参考资料及脚本保持来源内容。
+- 已生成远程 MCP 配置 `mcp.json`（`https://console.tianacloud.com/mcp/doubao`，Streamable HTTP + OAuth DCR）。
 - 附件摘要见 SHA256SUMS。
 
 本脚本不执行 CLI、不登录账号。各操作系统运行、授权和豆包客户端验收未由本次打包执行。

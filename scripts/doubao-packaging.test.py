@@ -63,6 +63,16 @@ class DoubaoPackagingTest(unittest.TestCase):
                                  {'tiana', 'tiana-web', 'tiana-git', 'tiana-sqlite', 'tiana-function'})
                 for name, original in skills.items():
                     actual = archive.read(name.removeprefix('skills/'))
+                    if name == 'skills/tiana/SKILL.md':
+                        text = actual.decode()
+                        self.assertIn('tiana_cli_auth_code', text)
+                        self.assertIn('tiana.exe login --code', text)
+                        continue
+                    if name == 'skills/tiana/references/getting-started.md':
+                        text = actual.decode()
+                        self.assertIn('tiana_cli_auth_code', text)
+                        self.assertIn('tiana.exe login --code', text)
+                        continue
                     if name.endswith('/SKILL.md'):
                         actual = re.sub(rb'^  (?:display_name|display_description|icon):.*\n', b'', actual, flags=re.M)
                     self.assertEqual(actual, original, name)
@@ -88,9 +98,13 @@ class DoubaoPackagingTest(unittest.TestCase):
                         executable.chmod(0o755)
                         self.assertEqual(subprocess.check_output([str(executable)], text=True).strip(), f'{cli_version} doubao')
                     self.assertEqual((archive.getinfo(binary).external_attr >> 16) & 0o777, 0o755)
+            mcp_json = json.loads((output / 'mcp.json').read_text())
+            self.assertEqual(mcp_json['mcpServers']['tiana-cloud']['type'], 'streamable-http')
+            self.assertEqual(mcp_json['mcpServers']['tiana-cloud']['url'], 'https://console.tianacloud.com/mcp/doubao')
             manual=(output / 'CLI-接入配置与技术手册.md').read_text()
-            self.assertIn('`tiana login`', manual)
-            self.assertIn('`tiana.exe login`', manual)
+            self.assertIn('https://console.tianacloud.com/mcp/doubao', manual)
+            self.assertIn('`tiana login --code "<code>" --json`', manual)
+            self.assertIn('`tiana.exe login --code "<code>" --json`', manual)
             self.assertTrue((output / 'TEST-RESULTS.md').is_file())
             for line in (output / 'SHA256SUMS').read_text().splitlines():
                 digest, name = line.split('  ', 1)

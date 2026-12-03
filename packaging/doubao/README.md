@@ -32,11 +32,11 @@
 
 脚本查询 CLI、Skills 当前正式版本，通过 Go module 下载对应版本 CLI 源码，编译六个平台二进制并写入默认注册来源；Skills 来自校验过 SHA512 和版本的 agent-skills npm 包。打包输入是解析后的固定版本号；输出目录为 `dist/doubao/cli-<CLI版本>-skills-<Skills版本>/`。
 
-技能使用指定 npm 正式版的完整业务内容，仅增加豆包要求的展示元数据和图标。固定的是交付版本，技能内的安装、登录与更新指令保持原样。
+技能使用指定 npm 正式版的完整业务内容，仅补充豆包要求的展示元数据、图标以及面向豆包副本的 MCP 一次性交接码衔接 CLI 指引（不修改源 Skills 正文与更新说明）。
 
 最终交付文件为 `dist/doubao/tiana-doubao-manual-skills-<Skills版本>-cli-<CLI版本>.zip`，旁边附 `.sha256` 文件。沿用原交付的同名顶层目录，脚本最后一行输出整包的绝对路径。
 
-整包内包含六个平台 ZIP、一个五技能 ZIP、`CLI-接入配置与技术手册.md`、`packages.json`、`source-integrities.json`、`cli-source.json`、`README.md`、`TEST-RESULTS.md` 和 `SHA256SUMS`。测试结果文件只记录脚本实际完成的静态打包检查；客户端运行与授权需另行验收。
+整包内包含六个平台原生 CLI ZIP、一个五技能 ZIP、`mcp.json`、`CLI-接入配置与技术手册.md`、`packages.json`、`source-integrities.json`、`cli-source.json`、`README.md`、`TEST-RESULTS.md` 和 `SHA256SUMS`。测试结果文件只记录脚本实际完成的静态打包检查；客户端运行与授权需另行验收。
 
 ## Windows ARM64 发布验证
 
