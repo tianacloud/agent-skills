@@ -12,6 +12,19 @@
 - 切换到 `cloudflare` 后，微信小程序侧会隐藏该应用和以其为来源的模板。
 - 业务页面仍然由 `tiana web publish WEB_ID --dir DIST_DIR` 发布至 Tiana 存储；日常前端改版无需再次调用 Cloudflare API，刷新页面即生效。
 
+### Site App vs 公网 App 对照禁区表
+
+凡要求“部署到公网 / Cloudflare Pages 托管”，严格按右两列实现，**禁止混用左侧 `tiana_site` 站内规范**：
+
+| 维度 | Site App（`tiana_site`） | 公网 App（`cloudflare` 正确写法） | 公网托管禁区（严禁使用） |
+| --- | --- | --- | --- |
+| 入口 HTML | `references/index.html` 宿主壳 | 标准浏览器根目录 `index.html`（含完整 `<head>` / `<div id="root">` / script） | 禁套用 `references/index.html` |
+| 前端打包模式 | `csr-apps.md` Vite 库模式 + `export function mount()` | 标准 Vite SPA / 静态站点打包（正常挂载 `#root`/`#app`） | 禁用 `build.lib` 库模式或依赖宿主调用 `mount()` |
+| 调用后端接口 | `backend-apps.md` 的 `context.functions.fetch` / `window.tiana.*` | 标准浏览器同源 `fetch('/api/...')`；`--proxy-route /api=FN_ID` **不剥离 `/api` 前缀**，Go 后端直接注册 `/api/...` | 禁用 `context.functions.fetch`、`window.tiana.*` 或假设前缀被剥离 |
+| 前端登录与登出 | `./_tiana/session` / `window.tiana.*` | `GET /_tiana/auth/me`、`GET /_tiana/auth/login?next=...`、`POST /_tiana/auth/logout`（自动写入 `__Host-app_session` Cookie） | 禁用 `./_tiana/session` 或手写控制台登录跳转 |
+| 后端用户鉴权 | `function.CallerFromRequest(r)` / `caller.IsAppOwner()` | `function.ReadConfig()` 读 `TIANA_WEB_ID` + `github.com/tianacloud/sdk-go/tianaauth` 离线验签 | 禁用 `function.CallerFromRequest(r)` 或信任前端自报用户 ID |
+| 直连 SQLite（无 Function） | `window.tiana.connection()` | 同源 `POST /_tiana/db/v3/pipeline`（Worker Secret 注入 `TIANA_DB_TOKEN`） | 禁把 SQLite Token 写入前端源码或只依赖 `window.tiana.connection()` |
+
 ---
 
 ## 第一步：WebApp 公网适配与按需认证改造
@@ -28,6 +41,24 @@
   - 前端直接向同源 `POST /_tiana/db/v3/pipeline` 发送标准 Hrana v3 JSON 请求即可，也可同时保留 `window.tiana?.connection()` 分支以便随时切回 Tiana Site 托管；
   - 执行 `tiana web hosting set WEB_ID --mode cloudflare` 或 `tiana web cf install-entry WEB_ID` 时会自动刷新绑定数据库代理配置，无需额外新建 Function。
   - **边界提示**：直连代理 `/_tiana/db` 面向全站点共享同一套数据库凭据，不包含按用户行级隔离或写入权限校验。
+  - **最小 `/_tiana/db/v3/pipeline` 请求示例**（Hrana v3 JSON；注意 `integer` 绑定值的 `value` 为十进制字符串）：
+    ```json
+    POST /_tiana/db/v3/pipeline
+    Content-Type: application/json
+
+    {
+      "requests": [
+        {
+          "type": "execute",
+          "stmt": {
+            "sql": "SELECT id, title FROM items WHERE id = ?",
+            "args": [{ "type": "integer", "value": "1" }]
+          }
+        },
+        { "type": "close" }
+      ]
+    }
+    ```
 - **需要用户数据隔离、服务端写鉴权或私有业务逻辑的应用**：严禁依赖直连代理承担多租户隔离，应使用 `tiana-function` 创建并发布 Go 后端服务（在后端通过 `tianaauth` + `tiana-sqlite` 校验身份后读写 SQLite），将 Function 绑定到 WebApp，并把前端请求改为同源 `/api/...`，再通过 `tiana web cf install-entry WEB_ID --proxy-route /api=FUNCTION_ID` 配置反代。
 
 ### 3. 按需接入内置 Tiana 登录（Built-In Tiana Login）

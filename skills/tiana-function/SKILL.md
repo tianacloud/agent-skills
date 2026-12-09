@@ -4,7 +4,7 @@ description: 使用 Tiana 创建和管理 Go 后端服务，读取及保存 Git 
 license: Apache-2.0
 metadata:
   author: Tiana Cloud
-  version: "1.0.36"
+  version: "1.0.37"
   parent: tiana
   source: https://github.com/tianacloud/agent-skills/tree/main/skills/tiana-function
 ---
@@ -31,9 +31,11 @@ metadata:
 
 后端服务需要访问 SQLite 时，必须先完成 [SQLite 访问配置](references/sqlite-backend.md)：从实例取得 Endpoint、用 CLI 创建 Instance Token、写入密钥库并配置参数，再发布函数和验证真实查询。执行前通过 `tiana token create --help` 核对配套 CLI 能力。
 
-调用方身份通过 SDK 从请求上下文读取，业务需要区分用户数据时使用该身份，不能相信请求体中自报的用户 ID。若 Function 服务于开启 Built-In Tiana Login 的 Cloudflare 托管 Web（经同源反代携带 `__Host-app_session` Cookie 或跨域 `X-App-Session` Header），按 [Cloudflare Web 内置登录鉴权](references/go-backend.md#cloudflare-web-内置登录鉴权)使用 `sdk-go/tianaauth` 离线验签。完成接口核验后，将所需调用身份与数据范围一并交给 Web skill 验证。
+**调用方身份与访问方式按所属 Web 托管模式二选一分流：**
+- **标准站内托管（`tiana_site`）**：前端通过 `backend-apps.md` 的 `context.functions.fetch` 调用，后端通过 `function.CallerFromRequest(r)`（或 `caller.IsAppOwner()`）读取可信调用者；不能相信请求体中自报的用户 ID。
+- **公网托管（`cloudflare` + Built-In Tiana Login）**：前端使用浏览器标准同源 `fetch('/api/...')`（Edge Worker 反代**保留完整 `/api/...` 路径前缀，不剥离 `/api`**，Go `ServeMux` 直接监听 `/api/...`），通过同源 Cookie `__Host-app_session`（或跨域 `X-App-Session` Header）传递会话。公网后端**禁止调用 `function.CallerFromRequest(r)` / `caller.IsAppOwner()`**，必须通过 `function.ReadConfig()` 读取参数 `TIANA_WEB_ID` 并按 [Cloudflare Web 内置登录鉴权](references/go-backend.md#cloudflare-web-内置登录鉴权)使用 `github.com/tianacloud/sdk-go/tianaauth`（`tianaauth.RequireUser` / `tianaauth.Middleware` / `tianaauth.PrincipalID(r.Context())`）离线验签，并以 `tianaauth.PrincipalID` 隔离用户数据。完成接口核验后，将所需调用身份与数据范围一并交给 Web skill 验证。
 
-App 作者专属的初始化和权限管理接口，按 [App 作者与初始权限](references/go-backend.md#app-作者与初始权限)使用 `caller.IsAppOwner()` 校验；作者指本次来源 Web 的创建者，与租户角色分开。前端的 `is_app_owner` 展示由 Tiana Web 负责。
+（站内模式 `tiana_site` 的 App 作者专属初始化与权限管理，按 [App 作者与初始权限](references/go-backend.md#app-作者与初始权限)使用 `caller.IsAppOwner()` 校验；作者指本次来源 Web 的创建者，与租户角色分开。前端 `is_app_owner` 展示由 Tiana Web 负责。）
 
 ## 文件存储
 

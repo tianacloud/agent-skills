@@ -4,7 +4,7 @@ description: 使用 Tiana 创建、修改、预览和发布 Web 应用。用户�
 license: Apache-2.0
 metadata:
   author: Tiana Cloud
-  version: "1.0.36"
+  version: "1.0.37"
   parent: tiana
   source: https://github.com/tianacloud/agent-skills/tree/main/skills/tiana-web
 ---
@@ -44,6 +44,8 @@ CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理
 
 ## 发布到公网（Cloudflare 托管与内置登录）
 
+> **模式二选一分流（公网 vs 站内）**：凡涉及公网部署 / Cloudflare Pages 托管的任务，走本节与 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md) 流程，**禁止混用标准 `tiana_site` 站内托管写法**——**不要**套用 `references/index.html`、`references/csr-apps.md` 的 Vite 库模式与 `export function mount()`、`./_tiana/session`、`window.tiana.*` 或 `references/backend-apps.md` 的 `context.functions.fetch`。公网应用统一使用标准浏览器静态 SPA（根目录 `index.html`）+ 同源 `fetch('/api/...')` / `POST /_tiana/db/v3/pipeline` + 内置登录 `/_tiana/auth/*`。
+
 当用户提出“部署到公网”“让公网可访问”“生成公网链接给外部访客用”“部署到 Cloudflare Pages”等公网发布诉求时，**必须先阅读 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md)**，并按其中的端到端工作流主动完成以下全套改造与部署（不要把配置细节推给用户手写）：
 
 1. **改造 WebApp 以适配公网托管**：
@@ -73,11 +75,15 @@ CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理
 
 ## 展示当前用户
 
+> 注：本节仅适用于 `tiana_site` 站内托管；公网 Cloudflare 托管请按 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md) 读取 `/_tiana/auth/me` 与后端 `tianaauth.PrincipalID(r.Context())`。
+
 应用需要展示登录用户、昵称或区分用户与应用所属租户时，阅读[当前用户信息](references/csr-apps.md#当前用户信息)，使用同源会话接口取得实际字段。
 
 需要 App 作者专属界面或初始权限管理时，用会话的 `is_app_owner` 判断当前用户是否为该 Web 的创建者，具体见[App 作者判断](references/csr-apps.md#app-作者判断)。后端权限校验交由 Tiana Function 的 `caller.IsAppOwner()`，前端只控制展示。
 
 ## 创建、初始化和发布
+
+> 注：下方第 3 步的 `references/index.html`、`csr-apps.md` 库模式/`mount()` 与 `context.functions.fetch` 仅适用于 `tiana_site` 站内托管；**公网 Cloudflare 托管任务禁止套用**，请改为标准静态 SPA + [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md)。
 
 1. 阅读 [Web 开发与发布](references/csr-apps.md)；前端直连模式转 `tiana-sqlite` 技能，按其“JavaScript 数据库连接”指引确认目标实例、分支、SDK 与连接方式，再回到本流程接入前端。新应用默认为本次需求创建所需的 SQLite 和 Git 实例，并等待就绪、保存实际 ID；仅在用户明确指定已有实例时核实后复用。修改已有工程时沿用其已确认绑定。实例名称按当前应用命名，模板变量使用 CLI 回执中的 ID。先确定最终入口路径；创建 Web 时用 `--entry` 固定入口，按所选访问方式配置数据库或后端服务绑定，并配置 Git 绑定，并等就绪。Web ID 取 `web create` 返回的 `data.id`。
 2. 采用模板时，先确认该项的 `current_version.has_source` 为 `true`，再使用目录返回的 `template_id` 执行 `tiana web init-template TEMPLATE_ID --dir PROJECT_DIR --json`（无源码模板仅支持平台安装，不支持源码做同款）。PROJECT_DIR 是用户项目的不存在目录，位于技能安装目录之外。CLI 下载并原样解压；按 [模板初始化](references/template-init.md)读取工程根部 `metadata.json`，由 Agent 完成全部变量替换及 SQLite 数据初始化。

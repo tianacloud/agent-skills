@@ -119,6 +119,8 @@ if !present || !caller.IsAppOwner() {
 
 ### Cloudflare Web 内置登录鉴权
 
+> **二选一分流禁区**：公网 `cloudflare` 托管应用与站内 `tiana_site` 鉴权完全独立。使用 Cloudflare 反代时，前端直接 `fetch('/api/...')`，Edge Worker **保留完整请求路径，不剥离 `/api` 前缀**（Go `http.ServeMux` 应直接注册 `/api/...`，不要只注册 `/...`）；同时后端**不要**调用 `function.CallerFromRequest(r)` 或 `caller.IsAppOwner()`（二者仅适用于站内网关注入头），一律以 `tianaauth` 验签结果为准。
+
 当 Web 应用使用 `cloudflare` 托管并开启 Built-In Tiana Login 时：
 - 若浏览器走 Worker Shell 同源反代（`--proxy-route /api=FUNCTION_ID`），浏览器携带的 `__Host-app_session` Cookie（由平台 Ed25519 签发）会原样送达 Function；
 - 若浏览器从 `*.pages.dev` 跨域直连 Function，可先开启 `--auth-token-export` 并通过 `/_tiana/auth/token` 读取会话令牌，经 `X-App-Session` 请求头传入 Function。
