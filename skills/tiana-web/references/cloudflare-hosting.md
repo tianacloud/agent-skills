@@ -46,7 +46,7 @@ Worker Shell 在同源下挂有内置认证接口：
 
 #### 后端 Go Function 验签（`github.com/tianacloud/sdk-go/tianaauth`）
 - 在 Function 参数配置中写入明文参数 `TIANA_WEB_ID`（值为 `WEB_ID`）；
-- Handler 使用 `tianaauth.RequireUser(os.Getenv("TIANA_WEB_ID"), mux)` 或 `tianaauth.New` + `Middleware` 离线验证签名、过期与 `web_id` 归属，并从 `tianaauth.PrincipalID(r.Context())` / `tianaauth.FromContext(r.Context())` 读取已认证 `principal_id` 作为数据归属键。具体代码见 `tiana-function` 的 `go-backend.md`。
+- Function 运行时通过 `function.ReadConfig()` + `params.Get("TIANA_WEB_ID")` 读取该参数（平台参数通过 `FUNCTION_CONFIG_FILE` 注入，不用 `os.Getenv("TIANA_WEB_ID")`），再使用 `tianaauth.RequireUser(webID, mux)` 或 `tianaauth.New` + `Middleware` 离线验证签名、过期与 `web_id` 归属，并从 `tianaauth.PrincipalID(r.Context())` / `tianaauth.FromContext(r.Context())` 读取已认证 `principal_id` 作为数据归属键。具体代码见 `tiana-function` 的 `go-backend.md`。
 
 ---
 

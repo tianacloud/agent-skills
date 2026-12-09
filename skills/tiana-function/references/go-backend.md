@@ -123,27 +123,37 @@ if !present || !caller.IsAppOwner() {
 - 若浏览器走 Worker Shell 同源反代（`--proxy-route /api=FUNCTION_ID`），浏览器携带的 `__Host-app_session` Cookie（由平台 Ed25519 签发）会原样送达 Function；
 - 若浏览器从 `*.pages.dev` 跨域直连 Function，可先开启 `--auth-token-export` 并通过 `/_tiana/auth/token` 读取会话令牌，经 `X-App-Session` 请求头传入 Function。
 
-后端服务使用 `github.com/tianacloud/sdk-go/tianaauth` 离线验签，先在 Function 参数中添加当前 Web ID（例如 `TIANA_WEB_ID`），再通过 `tianaauth.New` 与 `Middleware` 绑定：
+后端服务使用 `github.com/tianacloud/sdk-go/tianaauth` 离线验签。先在 Function 参数中添加当前 Web ID（例如 `TIANA_WEB_ID`）；注意平台参数通过 `FUNCTION_CONFIG_FILE`（`function.ReadConfig()`）注入而非同名环境变量，在 handler 内读取参数并绑定 `tianaauth.Middleware`：
 
 ```go
-auth, err := tianaauth.New(tianaauth.Config{
-    WebID: os.Getenv("TIANA_WEB_ID"),
-})
-if err != nil {
-    log.Fatal(err)
-}
-
 mux := http.NewServeMux()
 mux.HandleFunc("/api/profile", func(w http.ResponseWriter, r *http.Request) {
-    userID := tianaauth.PrincipalID(r.Context()) // 或 identity, ok := tianaauth.FromContext(r.Context())
-    _ = userID
-    // 使用已验签的 identity.PrincipalID 作为业务数据归属键
+    params, err := function.ReadConfig()
+    if err != nil {
+        http.Error(w, "读取配置失败", http.StatusInternalServerError)
+        return
+    }
+    webID, err := params.Get("TIANA_WEB_ID")
+    if err != nil || webID == "" {
+        http.Error(w, "TIANA_WEB_ID 未配置", http.StatusInternalServerError)
+        return
+    }
+    auth, err := tianaauth.New(tianaauth.Config{WebID: webID})
+    if err != nil {
+        http.Error(w, "鉴权初始化失败", http.StatusInternalServerError)
+        return
+    }
+    auth.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        userID := tianaauth.PrincipalID(r.Context()) // 或 identity, ok := tianaauth.FromContext(r.Context())
+        _ = userID
+        // 使用已验签的 identity.PrincipalID 作为业务数据归属键
+    })).ServeHTTP(w, r)
 })
 
-_ = http.ListenAndServe(":"+os.Getenv("PORT"), auth.Middleware(mux))
+_ = http.ListenAndServe(":"+os.Getenv("PORT"), mux)
 ```
 
-若整个服务所有接口均需登录校验，也可直接使用 `handler, err := tianaauth.RequireUser(os.Getenv("TIANA_WEB_ID"), mux)`。`tianaauth` 默认从沙箱只读路径 `/etc/tiana/cf-web-auth-keys.json` 读取平台公钥集合（本地开发可用 `TIANA_CF_WEB_AUTH_KEYS_FILE` 覆盖），自动验证 Ed25519 签名、发行者、`web_id` 与过期时间。**不要**跳过中间件、**不要**信任前端自报的用户 ID。
+若服务需要统一包装整个 router，可在拿到 `webID` 后直接构造 `handler, err := tianaauth.RequireUser(webID, mux)`。`tianaauth` 默认从沙箱只读路径 `/etc/tiana/cf-web-auth-keys.json` 读取平台公钥集合（本地开发可用 `TIANA_CF_WEB_AUTH_KEYS_FILE` 覆盖），自动验证 Ed25519 签名、发行者、`web_id` 与过期时间。**不要**跳过校验、**不要**信任前端自报的用户 ID。
 
 ## 异步任务与休眠
 
