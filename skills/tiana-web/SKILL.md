@@ -1,10 +1,10 @@
 ---
 name: tiana-web
-description: 使用 Tiana 创建、修改、预览和发布 Web 应用。用户要求制作账单、笔记、日历或其他 Web app 时使用；根据实时模板目录和需求决定采用模板或直接开发，并按业务选择直接连接 SQLite 或通过后端服务访问数据库。用户要求管理应用分享或自动批准、把已有 Web app 发布为模板、分享可安装应用链接，或查看、管理统一模板及从模板取得源码时也使用。
+description: 使用 Tiana 创建、修改、预览和发布 Web 应用。用户要求制作账单、笔记、日历或其他 Web app 时使用；根据实时模板目录和需求决定采用模板或直接开发，并按业务选择直接连接 SQLite 或通过后端服务访问数据库。用户要求“部署到公网”“让公网可访问”“对外发布”“部署到 Cloudflare Pages”或为公网应用按需接入登录认证时也必须使用。用户要求管理应用分享或自动批准、把已有 Web app 发布为模板、分享可安装应用链接，或查看、管理统一模板及从模板取得源码时也使用。
 license: Apache-2.0
 metadata:
   author: Tiana Cloud
-  version: "1.0.34"
+  version: "1.0.35"
   parent: tiana
   source: https://github.com/tianacloud/agent-skills/tree/main/skills/tiana-web
 ---
@@ -41,6 +41,19 @@ CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理
 ## 允许他人使用当前应用
 
 用户要求开启或关闭应用分享、自动批准，或取得申请使用链接时，阅读[应用访问分享](references/app-sharing.md)，通过 `web share get/set` 查询和修改。发布应用、分享设置和自动批准分别确认；按用户要求修改相应设置。
+
+## 发布到公网（Cloudflare 托管与内置登录）
+
+当用户提出“部署到公网”“让公网可访问”“生成公网链接给外部访客用”“部署到 Cloudflare Pages”等公网发布诉求时，**必须先阅读 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md)**，并按其中的端到端工作流主动完成以下全套改造与部署（不要把配置细节推给用户手写）：
+
+1. **改造 WebApp 以适配公网托管**：
+   - 确认前端为独立构建的静态／SPA 目录（根目录包含 `index.html`，不强依赖 Tiana Site 专属运行时）；
+   - **纯静态/直连 SQLite 应用（无需强制改造 Function）**：若应用原本没有 Function、而是前端直连绑定的 SQLite，Edge Worker 已内置同源 SQLite 代理 `/_tiana/db`（`POST /_tiana/db/v3/pipeline`，凭据保存在 Cloudflare Secret 中，严禁写入前端源码），前端将 `sqlFetch` 地址切为同源 `/_tiana/db/v3/pipeline` 即可（仅当需要按用户隔离数据、后端权限校验或私有服务端逻辑时，才改用 `tiana-function` + `/api/...`）；
+   - 根据业务场景**按需接入默认开启的 Built-In Tiana Login**：公开或免登录页面直接不跳转登录（如需网关禁用传 `--tiana-login=false`）；需要个人数据隔离、提交写操作鉴权或受限管理后台时，前端接入 `/_tiana/auth/me` 与 `/_tiana/auth/login`，配合 Go Function 引入 `github.com/tianacloud/sdk-go/tianaauth` 做离线验签。
+2. **主动引导完成空间级 Cloudflare 连接**：
+   - 先用 `tiana cf status --json` 或 `tiana web hosting set WEB_ID --mode cloudflare --json` 检查绑定状态；若未绑定，直接把 CLI 返回的 `handoff_url` 交接链接发给用户引导浏览器 OAuth 授权，确认 `bound` 后继续部署。
+3. **发布静态内容并安装 Pages Worker 入口**：
+   - 通过 `tiana web publish`、`tiana web hosting set --mode cloudflare` 与 `tiana web cf install-entry`（按需配置 `--proxy-route`）完成上线，交付公网 `https://<subdomain>.pages.dev` 地址；同时说明 `cloudflare` 模式不支持微信小程序展示。
 
 ## 开发与普通发布：查询当前模板目录
 

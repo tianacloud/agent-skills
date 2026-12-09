@@ -607,5 +607,53 @@ class SharedTemplatePackTest(unittest.TestCase):
             for bad_entry in ("index.html", "../app.js", "/app.js", ".hidden.js", "app.js?x=1"):
                 with self.assertRaisesRegex(ValueError, "Entry must be a safe relative .js or .mjs path"):
                     pack.pack(source, dist, bad_entry, root / "install.zip")
+
+    def test_pack_cloudflare_templates_and_validation(self):
+        with self.fixture(declaration="absent") as (root, source, dist):
+            snapshot, _, _ = pack.source_files(source.read_bytes())
+            metadata = json.loads(snapshot["metadata.json"])
+            metadata["cloudflare"] = {"hosting_target": "cloudflare", "tiana_login_enabled": True}
+            snapshot["metadata.json"] = json.dumps(metadata).encode()
+            source.write_bytes(pack.archive(snapshot))
+            with self.assertRaisesRegex(ValueError, "Cloudflare templates require dist/index.html"):
+                pack.pack(source, dist, "app.js", root / "install.zip")
+
+            (dist / "index.html").write_text("<html><body><div id='app'></div></body></html>")
+            target = root / "install.zip"
+            pack.pack(source, dist, "app.js", target)
+            with zipfile.ZipFile(target) as archive:
+                manifest = json.loads(archive.read("install.json"))
+                self.assertEqual(manifest["cloudflare"], {"hosting_target": "cloudflare", "tiana_login_enabled": True})
+
+        with self.fixture(declaration="absent") as (root, source, dist):
+            (dist / "index.html").write_text("<html></html>")
+            snapshot, _, _ = pack.source_files(source.read_bytes())
+            metadata = json.loads(snapshot["metadata.json"])
+            metadata.update({
+                "repositories": [{"key": "main", "path": "repo"}],
+                "functions": [{"key": "api", "name": "api", "repository": "main", "source_dir": "/api"}],
+                "cloudflare": {
+                    "hosting_target": "cloudflare",
+                    "tiana_login_enabled": True,
+                    "proxy_routes": [{"prefix": "/api", "function_key": "api"}],
+                },
+            })
+            snapshot["metadata.json"] = json.dumps(metadata).encode()
+            snapshot["repo/api/main.go"] = b"package main\nfunc main() {}\n"
+            source.write_bytes(pack.archive(snapshot))
+            target = root / "install-fn.zip"
+            pack.pack(source, dist, "app.js", target)
+            with zipfile.ZipFile(target) as archive:
+                manifest = json.loads(archive.read("install.json"))
+                self.assertEqual(manifest["cloudflare"]["proxy_routes"], [{"prefix": "/api", "function_key": "api"}])
+
+        for bad_cf, expected in [
+            ({"hosting_target": "other"}, "cloudflare.hosting_target: must be tiana_site or cloudflare"),
+            ({"hosting_target": "cloudflare", "proxy_routes": [{"prefix": "/_tiana/db", "function_key": "api"}]}, "cannot override reserved path"),
+            ({"hosting_target": "cloudflare", "proxy_routes": [{"prefix": "/api", "function_key": "missing_fn"}]}, "references an undeclared function key"),
+        ]:
+            with self.subTest(expected=expected):
+                report = self.preflight_report({"cloudflare": bad_cf})
+                self.assertIn(expected, report)
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,7 @@
 后端服务是监听 `PORT` 环境变量指定端口的 Go HTTP 程序。平台固定 Go 1.26 工具链。source_dir 包含 package main，所属 go.mod 可在该目录或仓库内上级目录，多个入口可共享模块；依赖由构建流程下载。本页的 Get(value, error) 与密钥引用示例使用下列配套 SDK；将解析后的 go.mod、go.sum 一起保存到源码仓库。
 
 ```sh
-go get github.com/tianacloud/sdk-go@v1.2.0
+go get github.com/tianacloud/sdk-go@v1.4.0
 ```
 
 最小程序返回 JSON：
@@ -116,6 +116,34 @@ if !present || !caller.IsAppOwner() {
 ```
 
 导入 `github.com/tianacloud/sdk-go/function`。`caller.AppOwnerID` 是本次调用来源 Web 的创建者 ID；同一个后端被多个 Web 使用时按本次来源分别判断。普通机器 Token 和没有来源 Web 的 Console 直接调用返回 false。前端会话 `is_app_owner` 只用于界面展示，不能将前端提交的布尔值或用户 ID 作为后端授权依据。模板安装的新 Web 使用安装后新创建者，作者账号和另一账号都需验证；CLI Web 预览要使用配套的来源 Web 授权流程。
+
+### Cloudflare Web 内置登录鉴权
+
+当 Web 应用使用 `cloudflare` 托管并开启 Built-In Tiana Login 时：
+- 若浏览器走 Worker Shell 同源反代（`--proxy-route /api=FUNCTION_ID`），浏览器携带的 `__Host-app_session` Cookie（由平台 Ed25519 签发）会原样送达 Function；
+- 若浏览器从 `*.pages.dev` 跨域直连 Function，可先开启 `--auth-token-export` 并通过 `/_tiana/auth/token` 读取会话令牌，经 `X-App-Session` 请求头传入 Function。
+
+后端服务使用 `github.com/tianacloud/sdk-go/tianaauth` 离线验签，先在 Function 参数中添加当前 Web ID（例如 `TIANA_WEB_ID`），再通过 `tianaauth.New` 与 `Middleware` 绑定：
+
+```go
+auth, err := tianaauth.New(tianaauth.Config{
+    WebID: os.Getenv("TIANA_WEB_ID"),
+})
+if err != nil {
+    log.Fatal(err)
+}
+
+mux := http.NewServeMux()
+mux.HandleFunc("/api/profile", func(w http.ResponseWriter, r *http.Request) {
+    userID := tianaauth.PrincipalID(r.Context()) // 或 identity, ok := tianaauth.FromContext(r.Context())
+    _ = userID
+    // 使用已验签的 identity.PrincipalID 作为业务数据归属键
+})
+
+_ = http.ListenAndServe(":"+os.Getenv("PORT"), auth.Middleware(mux))
+```
+
+若整个服务所有接口均需登录校验，也可直接使用 `handler, err := tianaauth.RequireUser(os.Getenv("TIANA_WEB_ID"), mux)`。`tianaauth` 默认从沙箱只读路径 `/etc/tiana/cf-web-auth-keys.json` 读取平台公钥集合（本地开发可用 `TIANA_CF_WEB_AUTH_KEYS_FILE` 覆盖），自动验证 Ed25519 签名、发行者、`web_id` 与过期时间。**不要**跳过中间件、**不要**信任前端自报的用户 ID。
 
 ## 异步任务与休眠
 
