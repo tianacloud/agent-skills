@@ -14,7 +14,7 @@
 
 ### Site App vs 公网 App 对照禁区表
 
-凡要求“部署到公网 / Cloudflare Pages 托管”，严格按右两列实现，**禁止混用左侧 `tiana_site` 站内规范**：
+凡要求“部署到公网 / Cloudflare Pages 托管”，严格按右两列实现，**禁止混用左侧 `tiana_site` 站内规范**（未明确要求公网发布时，默认走 `tiana_site` 站内托管，即使当前空间已连接 Cloudflare 也不要擅自切换为 `cloudflare`）：
 
 | 维度 | Site App（`tiana_site`） | 公网 App（`cloudflare` 正确写法） | 公网托管禁区（严禁使用） |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@
 | 前端打包模式 | `csr-apps.md` Vite 库模式 + `export function mount()` | 标准 Vite SPA / 静态站点打包（正常挂载 `#root`/`#app`） | 禁用 `build.lib` 库模式或依赖宿主调用 `mount()` |
 | 调用后端接口 | `backend-apps.md` 的 `context.functions.fetch` / `window.tiana.*` | 标准浏览器同源 `fetch('/api/...')`；`--proxy-route /api=FN_ID` **不剥离 `/api` 前缀**，Go 后端直接注册 `/api/...` | 禁用 `context.functions.fetch`、`window.tiana.*` 或假设前缀被剥离 |
 | 前端登录与登出 | `./_tiana/session` / `window.tiana.*` | `GET /_tiana/auth/me`、`GET /_tiana/auth/login?next=...`、`POST /_tiana/auth/logout`（自动写入 `__Host-app_session` Cookie） | 禁用 `./_tiana/session` 或手写控制台登录跳转 |
-| 后端用户鉴权 | `function.CallerFromRequest(r)` / `caller.IsAppOwner()` | `function.ReadConfig()` 读 `TIANA_WEB_ID` + `github.com/tianacloud/sdk-go/tianaauth` 离线验签 | 禁用 `function.CallerFromRequest(r)` 或信任前端自报用户 ID |
+| 后端用户鉴权 | `function.CallerFromRequest(r)` / `caller.IsAppOwner()` | 请求内 `function.ReadConfig()` 读 `TIANA_WEB_ID`（**短 `data.id`，不含 `web-` 前缀**）+ `sdk-go/tianaauth` 离线验签 | 禁用 `function.CallerFromRequest(r)`、`web-` 前缀 `instance_id` 或只在 `main()` 缓存配置 |
 | 直连 SQLite（无 Function） | `window.tiana.connection()` | 同源 `POST /_tiana/db/v3/pipeline`（Worker Secret 注入 `TIANA_DB_TOKEN`） | 禁把 SQLite Token 写入前端源码或只依赖 `window.tiana.connection()` |
 
 ---
@@ -76,8 +76,8 @@ Worker Shell 在同源下挂有内置认证接口：
 - 调用同源 `/api/...` 时浏览器**自动携带 `__Host-app_session` Cookie**；只有在**前端需要跨域直连 Function URL** 的特殊场景才打开 `--auth-token-export`，再通过 `GET /_tiana/auth/token` 取回 compact token 并放入 `Authorization` 之外的 `X-App-Session` 请求头。
 
 #### 后端 Go Function 验签（`github.com/tianacloud/sdk-go/tianaauth`）
-- 在 Function 参数配置中写入明文参数 `TIANA_WEB_ID`（值为 `WEB_ID`）；
-- Function 运行时通过 `function.ReadConfig()` + `params.Get("TIANA_WEB_ID")` 读取该参数（平台参数通过 `FUNCTION_CONFIG_FILE` 注入，不用 `os.Getenv("TIANA_WEB_ID")`），再使用 `tianaauth.RequireUser(webID, mux)` 或 `tianaauth.New` + `Middleware` 离线验证签名、过期与 `web_id` 归属，并从 `tianaauth.PrincipalID(r.Context())` / `tianaauth.FromContext(r.Context())` 读取已认证 `principal_id` 作为数据归属键。具体代码见 `tiana-function` 的 `go-backend.md`。
+- 在 Function 参数配置中写入明文参数 `TIANA_WEB_ID`，值**必须是 `web create` 返回的短 `data.id`（例如 `g5o4ufp3iwde`，不含 `web-` 前缀）**；**严禁填写 `instance_id`（`web-xxx`）**，否则 `tianaauth` 会因 `web_id` 不匹配返回 `401`。
+- Function 运行时请在 HTTP handler / middleware **每次请求内**通过 `function.ReadConfig()` + `params.Get("TIANA_WEB_ID")` 读取该参数（不要只在 `main()` 启动时读取一次并缓存，这样参数更新无需重新编译即可生效；也不要用 `os.Getenv("TIANA_WEB_ID")`），再使用 `tianaauth.RequireUser(webID, mux)` 或 `tianaauth.New` + `Middleware` 离线验证签名、过期与 `web_id` 归属，并从 `tianaauth.PrincipalID(r.Context())` / `tianaauth.FromContext(r.Context())` 读取已认证 `principal_id` 作为数据归属键。具体代码见 `tiana-function` 的 `go-backend.md`。
 
 ---
 

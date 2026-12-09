@@ -4,7 +4,7 @@ description: 使用 Tiana 创建、修改、预览和发布 Web 应用。用户�
 license: Apache-2.0
 metadata:
   author: Tiana Cloud
-  version: "1.0.37"
+  version: "1.0.38"
   parent: tiana
   source: https://github.com/tianacloud/agent-skills/tree/main/skills/tiana-web
 ---
@@ -44,7 +44,7 @@ CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理
 
 ## 发布到公网（Cloudflare 托管与内置登录）
 
-> **模式二选一分流（公网 vs 站内）**：凡涉及公网部署 / Cloudflare Pages 托管的任务，走本节与 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md) 流程，**禁止混用标准 `tiana_site` 站内托管写法**——**不要**套用 `references/index.html`、`references/csr-apps.md` 的 Vite 库模式与 `export function mount()`、`./_tiana/session`、`window.tiana.*` 或 `references/backend-apps.md` 的 `context.functions.fetch`。公网应用统一使用标准浏览器静态 SPA（根目录 `index.html`）+ 同源 `fetch('/api/...')` / `POST /_tiana/db/v3/pipeline` + 内置登录 `/_tiana/auth/*`。
+> **模式二选一分流（公网 vs 站内）**：凡涉及公网部署 / Cloudflare Pages 托管的任务，走本节与 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md) 流程，**禁止混用标准 `tiana_site` 站内托管写法**——**不要**套用 `references/index.html`、`references/csr-apps.md` 的 Vite 库模式与 `export function mount()`、`./_tiana/session`、`window.tiana.*` 或 `references/backend-apps.md` 的 `context.functions.fetch`。公网应用统一使用标准浏览器静态 SPA（根目录 `index.html`）+ 同源 `fetch('/api/...')` / `POST /_tiana/db/v3/pipeline` + 内置登录 `/_tiana/auth/*`。**未明确要求公网发布时，默认走 `tiana_site` 站内托管（即使当前空间已连接 Cloudflare 也不要擅自切到公网托管）。**
 
 当用户提出“部署到公网”“让公网可访问”“生成公网链接给外部访客用”“部署到 Cloudflare Pages”等公网发布诉求时，**必须先阅读 [Cloudflare 托管与内置 Tiana 登录](references/cloudflare-hosting.md)**，并按其中的端到端工作流主动完成以下全套改造与部署（不要把配置细节推给用户手写）：
 
