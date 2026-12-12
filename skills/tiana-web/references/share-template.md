@@ -1,6 +1,6 @@
 # 将已有 Web App 发布为模板
 
-分享的是可独立安装的材料。发布流程在工作副本中准备材料。用户要求统一模板的稳定模板 ID、版本更新、市场上下架，或来源 Web 已删除时，先读[统一模板对接边界](unified-templates.md)，确认目标协议后再操作。下文命令描述既有 Web ID 分享接口，不代表统一模板 API 已发布。
+分享的是可独立安装的材料。发布流程在工作副本中准备材料。用户要求统一模板的稳定模板 ID、版本更新、市场上下架，或来源 Web 已删除时，先读[统一模板生命周期与分发管理](unified-templates.md)。创建时使用来源 Web ID，跟踪版本、审核和分发时使用返回的模板 ID。
 
 带后端服务时先读[后端服务模板](function-templates.md)，核对 Web → Function → SQLite 和共享 Git 关系，再按以下公开材料流程准备。
 
@@ -85,7 +85,7 @@
 5. 用 `tiana web status-template TEMPLATE_ID --json`（或按原任务查 `tiana web status-template TEMPLATE_ID --job-id JOB_ID --json`，也可通过 `tiana web status-share-template WEB_ID --json` 按来源 Web 查关联模板）核对 `current_version.version`、`current_version.material_version`、`published_version`、`revision` 和 `distribution`。上传响应未知或等待被中断时保留原 `--request-id` 与 `job_id` 只读核对，不把新请求或新上传当作恢复。发布失败时核对服务端返回的 `last_error` 与修复指引后修正重打。
 6. 每次发布版本成功后都会自动开启链接分享（`share_enabled=true`），首次发布和后续更新相同；不会自动上架市场，也不改变 `market_enabled`。若作者明确要求仅保留材料、不对外分享，发布完成后调用 `set-template-distribution --share-enabled=false` 并核对关闭回执。其他分发管理按[统一模板生命周期与分发管理](unified-templates.md)读取 `revision` 后调用 `tiana web set-template-distribution`。
 
-完成条件：原发布任务 `status=complete` 且 `published_version` 非空（如需对外访问还须确认对应 `share_enabled`/`market_enabled` 开关已开启），才能报告发布成功。交付统一模板 ID、分享链接（`/templates/{template_id}`）、材料摘要、源码选择、数据库结构和 seed 处理说明。既有模板更新沿用原 `template_id` 与链接；新版本不影响已安装应用。身份、分发开关及链接规则详见[统一模板生命周期与分发管理](unified-templates.md)。
+原发布任务 `status=complete` 且 `published_version` 非空，表示该版本材料已保存。向其他空间交付前，用 `tiana web status-template TEMPLATE_ID --json` 核对 `public_version` 是否等于本次版本。尚未对外生效时，告知作者到 Console 的模板详情「版本与发布」点击最新版本旁的「发布」提交审核，并报告当前进度。审核通过后再交付统一模板 ID、分享链接（`/templates/{template_id}`）、材料摘要、源码选择、数据库结构和 seed 处理说明。既有模板更新沿用原 `template_id` 与链接；新版本不影响已安装应用。身份、分发开关及链接规则详见[统一模板生命周期与分发管理](unified-templates.md)。
 
 ## 停用、删除和做同款
 
@@ -97,20 +97,21 @@
 
 将已开启公网托管的应用发布为模板时，按以上流程准备副本并补充以下配置，使他人一键安装后直接拥有独立的公网站点：
 
-1. **`metadata.json` 声明 `cloudflare`**：
+1. **按托管方式在 `metadata.json` 声明 `self_hosted` 或 `cloudflare`**：
    ```json
-   "cloudflare": {
-     "hosting_target": "cloudflare",
-     "tiana_login_enabled": true,
+   "self_hosted": {
+     "hosting_target": "self_hosted",
      "proxy_routes": [
        { "prefix": "/api", "function_key": "api" }
      ]
    }
    ```
+   - Cloudflare 模板将上例的对象名与 `hosting_target` 均改为 `cloudflare`。两种声明互斥。仅使用同源代理的 Function 需要声明路由，浏览器直连可省略。
    - 纯静态或直连 SQLite 的公网托管模板省略 `proxy_routes`；仅当包含 Go 后端服务（结合[后端服务模板](function-templates.md)声明 `functions`）时配置 `proxy_routes`，`function_key` 对应 `functions[].key`。
 2. **构建产物同时包含 `index.html` 与 `--entry` `.js`**：
    - `site.tweb` 校验仍要求存在 `--entry` 指定的相对 `.js`/`.mjs`（如 `assets/app.js`），同时公网托管要求构建根目录包含 `index.html`；在 Vite 中配置 `build.rollupOptions.output.entryFileNames = 'assets/app.js'`（以及按需固定 `app.css`）即可让 `dist/` 同时满足两者。
 3. **直连 SQLite 应用的归属键**：
    - 前端通过同源 `/_tiana/db/v3/pipeline` 访问安装者新建的 SQLite（服务端自动挂载 `TIANA_DB_ENDPOINT` / `TIANA_DB_TOKEN`），不要硬编码作者的 `web_id`；若表结构需要按 `app_id` 作用域过滤，使用 `site_variables`（`WEB_ID` 占位符）或从 `GET /__tiana_runtime.json` 读取 `web_id`（需兼容 `window.tiana?.appId`）。
 4. **安装侧前置说明**：
+   - 自有域名托管模板安装后取得新应用自己的预览地址和 EIP；由安装者绑定自己的域名。两种公网模板均不提供小程序入口。
    - 安装 `hosting_target: "cloudflare"` 的模板前，安装者当前 Tiana 空间须已连接公网托管账号（否则返回 `CF_NOT_CONNECTED`）；微信小程序侧不支持安装并会自动隐藏此类模板。

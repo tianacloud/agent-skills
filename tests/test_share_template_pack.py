@@ -655,5 +655,26 @@ class SharedTemplatePackTest(unittest.TestCase):
             with self.subTest(expected=expected):
                 report = self.preflight_report({"cloudflare": bad_cf})
                 self.assertIn(expected, report)
+    def test_pack_self_hosted_template(self):
+        settings = {"hosting_target": "self_hosted", "auth_token_export": True}
+        with self.fixture(declaration="absent") as (root, source, dist):
+            snapshot, _, _ = pack.source_files(source.read_bytes())
+            metadata = json.loads(snapshot["metadata.json"])
+            metadata["self_hosted"] = settings
+            snapshot["metadata.json"] = json.dumps(metadata).encode()
+            source.write_bytes(pack.archive(snapshot))
+            target = root / "install.zip"
+            with self.assertRaisesRegex(ValueError, "Self-hosted templates require dist/index.html"):
+                pack.pack(source, dist, "app.js", target)
+            (dist / "index.html").write_text("<html></html>")
+            pack.pack(source, dist, "app.js", target)
+            with zipfile.ZipFile(target) as archive:
+                self.assertEqual(json.loads(archive.read("install.json"))["self_hosted"], settings)
+        report = self.preflight_report({"cloudflare": {"hosting_target": "cloudflare"}, "self_hosted": settings})
+        self.assertIn("mutually exclusive", report)
+        report = self.preflight_report({"self_hosted": {**settings, "proxy_routes": [{"prefix": "/api", "function_key": "unknown"}]}})
+        self.assertIn("self_hosted.proxy_routes", report)
+        self.assertIn("references an undeclared function key", report)
+
 if __name__ == "__main__":
     unittest.main()
