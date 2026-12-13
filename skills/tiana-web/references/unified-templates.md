@@ -1,6 +1,6 @@
 # 统一模板生命周期与分发管理
 
-所有模板已统一为单一入口：`share` 与模板市场共用同一套模板模型（`Source WebApp → template_id → share_enabled / market_enabled`）。之前通过 Gaia 上传/草稿/发布及旧 `WEB_ID` 独立分享接口的旧流程已废弃。所有命令中的大写标识和目录均替换为实际值，保留当前任务选定的环境和空间。
+所有模板已统一为单一入口：`share` 与模板市场共用同一套模板模型，使用同一个 `template_id`。之前通过 Gaia 上传/草稿/发布及旧 `WEB_ID` 独立分享接口的旧流程已废弃。所有命令中的大写标识和目录均替换为实际值，保留当前任务选定的环境和空间。
 
 ## 从 Web 创建与更新
 
@@ -30,7 +30,7 @@ tiana web delete-template TEMPLATE_ID --request-id REQUEST_ID --expected-revisio
 
 ## 分享与市场分别管理
 
-作者可在自己的空间安装最新保存版本。其他空间通过分享链接安装 `public_version` 指向的已审核版本。使用 `tiana web status-template TEMPLATE_ID --json` 核对版本；如需发布最新版本，由作者在 Console 模板详情的「版本与发布」提交审核。更新审核期间，其他空间仍可安装之前已通过审核的版本。审核通过后交付分享链接；使用受限分享时同时交付分享码。
+作者可在自己的空间安装最新保存版本。其他空间通过分享链接安装 `public_version` 指向的已审核版本。使用 CLI 1.0.41 或更新版本执行 `tiana web status-template TEMPLATE_ID --json` 核对公开版本；如需发布最新版本，由作者在 Console 模板详情的「版本与发布」提交审核。更新审核期间，其他空间仍可安装之前已通过审核的版本。审核通过后交付分享链接；使用受限分享时同时交付分享码。
 
 市场上架由作者在 Console 提交市场申请。分享安装、市场安装和市场定制三项计数分别展示。来源 Web 删除后，模板按自己的发布状态继续提供安装。
 
