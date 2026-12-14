@@ -612,7 +612,7 @@ class SharedTemplatePackTest(unittest.TestCase):
         with self.fixture(declaration="absent") as (root, source, dist):
             snapshot, _, _ = pack.source_files(source.read_bytes())
             metadata = json.loads(snapshot["metadata.json"])
-            metadata["cloudflare"] = {"hosting_target": "cloudflare", "tiana_login_enabled": True}
+            metadata["cloudflare"] = {"hosting_target": "cloudflare"}
             snapshot["metadata.json"] = json.dumps(metadata).encode()
             source.write_bytes(pack.archive(snapshot))
             with self.assertRaisesRegex(ValueError, "Cloudflare templates require dist/index.html"):
@@ -623,7 +623,7 @@ class SharedTemplatePackTest(unittest.TestCase):
             pack.pack(source, dist, "app.js", target)
             with zipfile.ZipFile(target) as archive:
                 manifest = json.loads(archive.read("install.json"))
-                self.assertEqual(manifest["cloudflare"], {"hosting_target": "cloudflare", "tiana_login_enabled": True})
+                self.assertEqual(manifest["cloudflare"], {"hosting_target": "cloudflare"})
 
         with self.fixture(declaration="absent") as (root, source, dist):
             (dist / "index.html").write_text("<html></html>")
@@ -634,7 +634,6 @@ class SharedTemplatePackTest(unittest.TestCase):
                 "functions": [{"key": "api", "name": "api", "repository": "main", "source_dir": "/api"}],
                 "cloudflare": {
                     "hosting_target": "cloudflare",
-                    "tiana_login_enabled": True,
                     "proxy_routes": [{"prefix": "/api", "function_key": "api"}],
                 },
             })
