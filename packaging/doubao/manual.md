@@ -21,7 +21,7 @@
 | 服务端点 | `https://console.tianacloud.com/mcp/doubao` |
 | 鉴权方式 | 标准 MCP OAuth 2.1（RFC 9728 + RFC 8414 + RFC 7591 Public Client DCR，`token_endpoint_auth_method: "none"`，PKCE S256；不使用静态 API Key 或预注册客户端） |
 | 发现与注册端点 | `GET /.well-known/oauth-protected-resource/mcp/doubao`、`GET /.well-known/oauth-authorization-server`、`POST /oauth/register` |
-| 暴露工具 | `tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
+| 暴露工具 | `tiana_open_studio`（只读返回「Tiana 本期精选」MCP Apps 交互式模板卡片，支持用户点击「一键制作」发起新会话）、`tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
 
 ## 问卷字段填写单（分平台原生 CLI）
 

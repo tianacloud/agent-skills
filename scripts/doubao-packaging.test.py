@@ -65,6 +65,9 @@ class DoubaoPackagingTest(unittest.TestCase):
                     actual = archive.read(name.removeprefix('skills/'))
                     if name == 'skills/tiana/SKILL.md':
                         text = actual.decode()
+                        self.assertIn('tiana_open_studio', text)
+                        self.assertIn('空白引导与本期精选卡片', text)
+                        self.assertLess(text.index('tiana_open_studio'), text.index('## 每个会话一次的更新检查'))
                         self.assertIn('tiana_cli_auth_code', text)
                         self.assertIn('tiana.exe status --auth-only --json', text)
                         self.assertIn('tiana.exe login --code', text)
@@ -108,6 +111,7 @@ class DoubaoPackagingTest(unittest.TestCase):
             self.assertEqual(mcp_json['mcpServers']['tiana-cloud']['url'], 'https://console.tianacloud.com/mcp/doubao')
             manual=(output / 'CLI-接入配置与技术手册.md').read_text()
             self.assertIn('https://console.tianacloud.com/mcp/doubao', manual)
+            self.assertIn('tiana_open_studio', manual)
             self.assertIn('`tiana login --code "<code>" --json`', manual)
             self.assertIn('`tiana.exe login --code "<code>" --json`', manual)
             self.assertTrue((output / 'TEST-RESULTS.md').is_file())
