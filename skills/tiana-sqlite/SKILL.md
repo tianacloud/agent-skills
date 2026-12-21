@@ -42,6 +42,8 @@ CLI 从保存的账号登录态取得连接凭据。缺少或过期时按 `tiana
 
 写入中断、输出缺失或结果未知时，用单独的只读查询确认；不自动重放，不能确认时说明不确定性。
 
+用户要反馈 `CONNECT_TLS` 等连接失败时，保留目标分支的实际 Endpoint 和请求 ID，按 `tiana` 技能的“问题反馈”指引在原环境诊断。
+
 ## 应用连接
 
 Go 后端服务访问 SQLite 时，转到 `tiana-function` 的“SQLite 访问配置”，通过 CLI 创建 Instance Token、保存密钥引用和 Endpoint，再验证实际 SQL。浏览器直连按下文流程使用账号鉴权。

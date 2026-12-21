@@ -35,6 +35,8 @@ CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理
 3. 根据返回 Endpoint 使用 `tiana://HOST[:PORT]/repo.git`。原生 Git 自动调用 helper，账号凭据由 CLI 管理；不把 Token 放入 remote URL。
 4. 克隆、fetch、commit、branch 和 push 使用原生 Git。Git refs 与 SQLite 数据库分支是不同对象。保持已有 remote、跟踪设置及用户工作区；新远程名称冲突时先核对目标。
 
+用户要反馈 Git 连接失败时，保留报错 remote 的 Endpoint 和请求 ID，按 `tiana` 技能的“问题反馈”指引在原环境诊断。
+
 ## 同步应用源码
 
 阅读 [源码与版本](references/source-releases.md)，确认项目托管选择和实际推送范围。全新 Tiana 应用创建自己的 Tiana Git；已有外部仓库首次同步时确认用户选择。提交源码与锁文件，排除私有凭据（数据库 Token、三方密钥及账号/租户/Group Token 等；公网托管函数直连模式写入前端的单实例 Function 入口 Token 除外），普通推送并核验远端对应版本引用。
