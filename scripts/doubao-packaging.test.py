@@ -63,6 +63,25 @@ class DoubaoPackagingTest(unittest.TestCase):
                                  {'tiana', 'tiana-web', 'tiana-git', 'tiana-sqlite', 'tiana-function'})
                 for name, original in skills.items():
                     actual = archive.read(name.removeprefix('skills/'))
+                    if name.startswith('skills/tiana/'):
+                        self.assertNotIn(b'login --start', actual)
+                        self.assertNotIn('展示浏览器授权链接'.encode(), actual)
+                    if name == 'skills/tiana/references/cloud-cli.md':
+                        self.assertIn(b'tiana_cli_auth_code', actual)
+                        continue
+                    if name.endswith('/SKILL.md'):
+                        old_check = '**本会话首次使用任一 Tiana 技能时，先完成以下步骤，再开始登录、查询模板或操作应用：**'.encode()
+                        if old_check in original:
+                            self.assertNotIn(old_check, actual)
+                            self.assertIn('选定模板或决定从零制作后执行本检查'.encode(), actual)
+                            actual = actual.replace('**新建 Web 应用在选定模板或决定从零制作后执行本检查。其他任务在首次使用 CLI 前执行。各技能共享本会话的检查结果。**'.encode(), old_check, 1)
+                        actual = re.sub(rb'^  (?:display_name|display_description|icon):.*\n', b'', actual, flags=re.M)
+                    if name in ('skills/tiana/SKILL.md', 'skills/tiana-web/SKILL.md'):
+                        snippet = (ROOT / 'packaging/doubao/mcp-search-first.md').read_bytes().strip()
+                        self.assertLess(actual.index(b'tiana_search_templates'), actual.index('## 每个会话一次的更新检查'.encode()))
+                        self.assertIn('即使只匹配 1 个'.encode(), actual)
+                        self.assertIn('不得用普通问答框替代卡片'.encode(), actual)
+                        actual = actual.replace(snippet + b'\n\n', b'', 1)
                     if name == 'skills/tiana/SKILL.md':
                         text = actual.decode()
                         self.assertIn('tiana_open_studio', text)
@@ -81,8 +100,17 @@ class DoubaoPackagingTest(unittest.TestCase):
                         self.assertIn(r'$(npm.cmd prefix -g)\tiana.cmd', text)
                         self.assertNotIn(r'$(npm.cmd prefix -g)\tiana.exe', text)
                         continue
-                    if name.endswith('/SKILL.md'):
-                        actual = re.sub(rb'^  (?:display_name|display_description|icon):.*\n', b'', actual, flags=re.M)
+                    if name == 'skills/tiana-web/SKILL.md':
+                        self.assertIn(b'tiana_search_templates', actual)
+                        self.assertIn('先用 MCP 搜索并展示模板选择卡片'.encode(), actual)
+                        actual = actual.replace('新建应用时，除非用户已指定模板或要求从零制作，先用 MCP 搜索并展示模板选择卡片，等待用户选择'.encode(),
+                                                '站内和公网应用都先查询实时模板目录，根据需求决定是否复用模板源码'.encode(), 1)
+                        self.assertIn(b'quality_score', actual)
+                        self.assertIn(b'tiana_select_template', actual)
+                        self.assertIn(b'search_query', actual)
+                        self.assertNotIn('无需用户选模板'.encode(), actual)
+                        section = rb'## ' + '先查询并参考模板'.encode() + rb'.*?(?=\n## )'
+                        actual = re.sub(section, lambda _: re.search(section, original, re.S)[0], actual, flags=re.S)
                     self.assertEqual(actual, original, name)
                 for skill in ['tiana', 'tiana-web', 'tiana-git', 'tiana-sqlite', 'tiana-function']:
                     self.assertEqual(archive.read(f'{skill}/assets/icon.png'),

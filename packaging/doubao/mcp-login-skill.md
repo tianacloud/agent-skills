@@ -9,4 +9,5 @@
    - 立即在本地终端执行 `tiana login --code "<code>" --json`（Windows 使用 `tiana.cmd login --code "<code>" --json`）完成免浏览器登录；
    - 确认返回 `status=succeeded` 且 `data.logged_in=true` 后，直接继续原业务任务。
 3. 严禁手动读取或编辑 `credentials.json`，也严禁在对话中回显任何访问令牌或刷新令牌；一次性 `code` 用完即废，若过期或被拒绝则重新调用 `tiana_cli_auth_code`。
-4. 若当前对话环境不支持本地终端/CLI（例如移动端），可通过 `tiana_account_status` 查询账号、空间与配额状态，并向用户说明创建或发布资源需在支持本地 CLI 的桌面端执行。
+4. 若找不到 `tiana_cli_auth_code` 或 MCP 尚未授权，提示用户在豆包中连接 Tiana Cloud 并等待，不发起 CLI 浏览器登录。保留已选模板和原始需求，连接后继续。
+5. 若当前对话环境不支持本地终端/CLI（例如移动端），可通过 `tiana_account_status` 查询账号、空间与配额状态，并向用户说明创建或发布资源需在支持本地 CLI 的桌面端执行。

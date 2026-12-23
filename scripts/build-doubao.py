@@ -14,6 +14,7 @@ import tempfile
 import argparse
 import posixpath
 
+from doubao_guidance import login_guidance, template_guidance
 from channel_build import CLI_MODULE, build_binary, resolve_source
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,33 +76,15 @@ def build(SOURCE, OUT, CLI, SKILLS, cli_source, source_info):
             skill = name.split('/')[1]
             label, description = labels[skill]
             text = text.replace('metadata:\n', 'metadata:\n  icon: \"./assets/icon.png\"\n  display_name: ' + json.dumps(label, ensure_ascii=False) + '\n  display_description: ' + json.dumps(description, ensure_ascii=False) + '\n', 1)
+            text = template_guidance(text, skill)
         if name == 'skills/tiana/SKILL.md':
             studio_snippet = (ROOT / 'packaging/doubao/mcp-studio-skill.md').read_text(encoding='utf-8').strip()
             studio_marker = '\n## 每个会话一次的更新检查\n'
             assert studio_marker in text, 'tiana/SKILL.md missing section marker for MCP studio injection'
             text = text.replace(studio_marker, '\n' + studio_snippet + '\n' + studio_marker, 1)
 
-            snippet = (
-                (ROOT / 'packaging/doubao/mcp-login-skill.md')
-                .read_text(encoding='utf-8')
-                .strip()
-                .replace('tiana.cmd status', 'tiana.exe status')
-                .replace('tiana.cmd login', 'tiana.exe login')
-            )
-            marker = '\n## 凭据与结果\n'
-            assert marker in text, 'tiana/SKILL.md missing section marker for MCP login injection'
-            text = text.replace(marker, '\n' + snippet + '\n' + marker, 1)
-        elif name == 'skills/tiana/references/getting-started.md':
-            snippet = (
-                (ROOT / 'packaging/doubao/mcp-login-getting-started.md')
-                .read_text(encoding='utf-8')
-                .strip()
-                .replace('tiana.cmd status', 'tiana.exe status')
-                .replace('tiana.cmd login', 'tiana.exe login')
-            )
-            marker = '\n## 对话中的登录\n'
-            assert marker in text, 'tiana/references/getting-started.md missing section marker for MCP login injection'
-            text = text.replace(marker, marker + '\n' + snippet + '\n', 1)
+        if name.startswith('skills/tiana/'):
+            text = login_guidance(text, name.removeprefix('skills/tiana/'), native=True)
         entries[name] = text.encode()
 
     def render(text):
@@ -157,7 +140,7 @@ CLI {CLI} / Skills {SKILLS}。
 - 已校验输入 Skills npm 包 SHA-512 和版本；CLI 从 cli-source.json 记录的源码构建六个平台版本。
 - 已校验六个平台 ZIP 的唯一根目录入口、CRC 和构建二进制 SHA-256；Linux/macOS 执行权限为 0755。
 - 已校验五个技能目录、展示字段、版本及本技能内的 Markdown 文件引用。
-- 技能来自指定 npm 正式版，补充展示元数据、图标以及仅面向豆包副本的「本期精选」卡片引导（`tiana_open_studio`）与 MCP 一次性交接码衔接 CLI 指引；其余业务正文、参考资料及脚本保持来源内容。
+- 技能来自指定 npm 正式版，补充展示元数据、图标以及仅面向豆包副本的「本期精选」卡片引导（`tiana_open_studio`）与 MCP 一次性交接码衔接 CLI 指引；Web 技能副本使用关键词搜索和选模板卡片；其余业务正文、参考资料及脚本保持来源内容。
 - 已生成远程 MCP 配置 `mcp.json`（`https://console.tianacloud.com/mcp/doubao`，Streamable HTTP + OAuth DCR）。
 - 附件摘要见 SHA256SUMS。
 

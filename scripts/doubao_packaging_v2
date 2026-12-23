@@ -10,6 +10,8 @@ import tempfile
 from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from doubao_guidance import login_guidance, template_guidance
+
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / 'packaging/doubao'
 ICON = 'com.doubao/assets/icon.png'
@@ -73,24 +75,6 @@ def validate_mcp_url(mcp_url):
         or host in {'localhost', '127.0.0.1', '::1'}
     ):
         raise ValueError('--mcp-url requires a public absolute HTTPS URL without localhost, credentials, or fragment')
-
-
-def inject_mcp_login_guidance(markdown, skill, relative_path):
-    if skill != 'tiana':
-        return markdown
-    if relative_path == 'SKILL.md':
-        snippet = (PACKAGING / 'mcp-login-skill.md').read_text(encoding='utf-8').strip()
-        marker = '\n## 凭据与结果\n'
-        if marker not in markdown:
-            raise ValueError('tiana/SKILL.md is missing expected section marker for MCP login injection')
-        return markdown.replace(marker, '\n' + snippet + '\n' + marker, 1)
-    if relative_path == 'references/getting-started.md':
-        snippet = (PACKAGING / 'mcp-login-getting-started.md').read_text(encoding='utf-8').strip()
-        marker = '\n## 对话中的登录\n'
-        if marker not in markdown:
-            raise ValueError('tiana/references/getting-started.md is missing expected section marker for MCP login injection')
-        return markdown.replace(marker, marker + '\n' + snippet + '\n', 1)
-    return markdown
 
 
 def build(output_dir, privacy_policy_url, mcp_url=DEFAULT_MCP_URL):
@@ -159,7 +143,9 @@ def build(output_dir, privacy_policy_url, mcp_url=DEFAULT_MCP_URL):
                 markdown = content.decode()
                 if file == entrypoint:
                     markdown = add_skill_display(markdown, directory.name)
-                markdown = inject_mcp_login_guidance(markdown, directory.name, rel_in_skill)
+                    markdown = template_guidance(markdown, directory.name)
+                if directory.name == 'tiana':
+                    markdown = login_guidance(markdown, rel_in_skill, native=False)
                 content = rename_skill_references(markdown).encode()
             entries[f'{archive_dir}/{rel_in_skill}'] = content
         entries[f'{archive_dir}/{SKILL_ICON}'] = icon

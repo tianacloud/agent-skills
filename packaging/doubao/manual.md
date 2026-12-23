@@ -21,7 +21,7 @@
 | 服务端点 | `https://console.tianacloud.com/mcp/doubao` |
 | 鉴权方式 | 标准 MCP OAuth 2.1（RFC 9728 + RFC 8414 + RFC 7591 Public Client DCR，`token_endpoint_auth_method: "none"`，PKCE S256；不使用静态 API Key 或预注册客户端） |
 | 发现与注册端点 | `GET /.well-known/oauth-protected-resource/mcp/doubao`、`GET /.well-known/oauth-authorization-server`、`POST /oauth/register` |
-| 暴露工具 | `tiana_open_studio`（只读返回「Tiana 本期精选」MCP Apps 交互式模板卡片，支持用户点击「一键制作」发起新会话）、`tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
+| 暴露工具 | `tiana_search_templates`（按关键词查找有源码的市场模板，同类优先质量分高的）、`tiana_preview_template`（仅供卡片弹窗读取交互预览）、`tiana_select_template`（按需求搜索后展示至多四个可编辑模板，支持带主关键词打开官方市场、粘贴模板链接制作，点选或从零制作后在当前会话继续）、 `tiana_open_studio`（只读返回「Tiana 本期精选」MCP Apps 交互式模板卡片，支持用户点击「一键制作」发起新会话）、`tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
 
 ## 问卷字段填写单（分平台原生 CLI）
 
@@ -80,6 +80,8 @@ CLI 包已由打包脚本写入默认注册来源 `doubao`（`tiana version --js
    - 若未登录、凭据过期或空间不一致，模型调用 MCP 工具 `tiana_cli_auth_code` 获取 60 秒有效、单次消费的一次性交接码 `code`（响应不含任何明文 `access_token` / `refresh_token`）；
    - 模型立即执行 `tiana login --code "<code>" --json`（Windows 为 `tiana.exe login --code "<code>" --json`），由 CLI 直接调用 `POST /api/v1/auth/token`（`grant_type=cli_handover`）兑换并原子写入本地 `credentials.json`，全程无浏览器弹窗；
    - 确认返回 `status=succeeded` 且 `data.logged_in=true` 后直接继续执行原业务 CLI 命令。
+   - 若未连接或交接工具不可用，提示在豆包连接 Tiana Cloud，保留选择并等待，不另发 CLI 浏览器授权链接。
+
 4. 用户在豆包撤销 MCP 授权（`POST /oauth/revoke`）或切换空间重新授权时，服务端会级联吊销由原 MCP 会话签发的所有衍生 CLI Session；本地 CLI 再次执行时将自动重新通过 `tiana_cli_auth_code` 切换到最新空间。
 5. 凭据保存在用户级配置目录的 `tiana/credentials.json`（文件锁 + 原子写入），技能与工具输出严禁回显任何明文 Token。
 

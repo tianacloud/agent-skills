@@ -95,6 +95,11 @@ class DoubaoPluginPackagingTest(unittest.TestCase):
                 for name, source in source_files.items():
                     actual = archive.read(name)
                     if name.endswith('/SKILL.md'):
+                        old_check = '**本会话首次使用任一 Tiana 技能时，先完成以下步骤，再开始登录、查询模板或操作应用：**'.encode()
+                        if old_check in source.read_bytes():
+                            self.assertNotIn(old_check, actual)
+                            self.assertIn('选定模板或决定从零制作后执行本检查'.encode(), actual)
+                            actual = actual.replace('**新建 Web 应用在选定模板或决定从零制作后执行本检查。其他任务在首次使用 CLI 前执行。各技能共享本会话的检查结果。**'.encode(), old_check, 1)
                         header, delimiter, body = actual.partition(b'\n---\n')
                         original_name = source.parent.name
                         self.assertIn(f'\nname: {skill_names[original_name]}\n'.encode(), header)
@@ -115,12 +120,37 @@ class DoubaoPluginPackagingTest(unittest.TestCase):
                         actual = header + delimiter + body
                     if source.suffix == '.md':
                         if name == 'skills/tianacloud/SKILL.md':
+                            self.assertNotIn('展示浏览器授权链接'.encode(), actual)
+                            actual = actual.replace('通过 MCP 一次性交接码登录'.encode(), '展示浏览器授权链接'.encode())
                             actual = actual.replace(b'\n' + skill_snippet + b'\n\n', b'\n', 1)
                         elif name == 'skills/tianacloud/references/getting-started.md':
-                            actual = actual.replace(b'\n' + gs_snippet + b'\n\n', b'\n', 1)
+                            self.assertNotIn(b'login --start', actual)
+                            self.assertIn(gs_snippet, actual)
+                            marker = '## 对话中的登录'.encode()
+                            actual = actual.split(marker)[0] + marker + source.read_bytes().split(marker)[1]
+                        elif name == 'skills/tianacloud/references/cloud-cli.md':
+                            self.assertNotIn(b'login --start', actual)
+                            actual = actual.replace('MCP 工具 `tiana_cli_auth_code` 交接'.encode(), b'`login --start --no-open --json` ' + '和'.encode() + b' `login --resume --json`')
                         actual = actual.replace(b'`tianacloud`', b'`tiana`')
                         actual = actual.replace('使用 tianacloud；'.encode(), '使用 tiana；'.encode())
                         actual = actual.replace(b'tianacloud-', b'tiana-')
+                    if name in ('skills/tianacloud/SKILL.md', 'skills/tianacloud-web/SKILL.md'):
+                        snippet = (ROOT / 'packaging/doubao/mcp-search-first.md').read_bytes().strip()
+                        self.assertLess(actual.index(b'tiana_search_templates'), actual.index('## 每个会话一次的更新检查'.encode()))
+                        self.assertIn('即使只匹配 1 个'.encode(), actual)
+                        self.assertIn('不得用普通问答框替代卡片'.encode(), actual)
+                        actual = actual.replace(snippet + b'\n\n', b'', 1)
+                    if name == 'skills/tianacloud-web/SKILL.md':
+                        self.assertIn(b'tiana_search_templates', actual)
+                        self.assertIn('先用 MCP 搜索并展示模板选择卡片'.encode(), actual)
+                        actual = actual.replace('新建应用时，除非用户已指定模板或要求从零制作，先用 MCP 搜索并展示模板选择卡片，等待用户选择'.encode(),
+                                                '站内和公网应用都先查询实时模板目录，根据需求决定是否复用模板源码'.encode(), 1)
+                        self.assertIn(b'quality_score', actual)
+                        self.assertIn(b'tiana_select_template', actual)
+                        self.assertIn(b'search_query', actual)
+                        self.assertNotIn('无需用户选模板'.encode(), actual)
+                        section = rb'## ' + '先查询并参考模板'.encode() + rb'.*?(?=\n## )'
+                        actual = re.sub(section, lambda _: re.search(section, source.read_bytes(), re.S)[0], actual, flags=re.S)
                     self.assertEqual(actual, source.read_bytes(), name)
                 self.assertCountEqual(archive.namelist(), expected_files)
 
