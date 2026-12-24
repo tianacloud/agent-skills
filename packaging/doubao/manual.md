@@ -21,7 +21,7 @@
 | 服务端点 | `https://console.tianacloud.com/mcp/doubao` |
 | 鉴权方式 | 标准 MCP OAuth 2.1（RFC 9728 + RFC 8414 + RFC 7591 Public Client DCR，`token_endpoint_auth_method: "none"`，PKCE S256；不使用静态 API Key 或预注册客户端） |
 | 发现与注册端点 | `GET /.well-known/oauth-protected-resource/mcp/doubao`、`GET /.well-known/oauth-authorization-server`、`POST /oauth/register` |
-| 暴露工具 | `tiana_search_templates`（按关键词查找有源码的市场模板，同类优先质量分高的）、`tiana_preview_template`（仅供卡片弹窗读取交互预览）、`tiana_select_template`（按需求搜索后展示至多四个可编辑模板，支持带主关键词打开官方市场、粘贴模板链接制作，点选或从零制作后在当前会话继续）、 `tiana_open_studio`（只读返回「Tiana 本期精选」MCP Apps 交互式模板卡片，支持用户点击「一键制作」发起新会话）、`tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
+| 暴露工具 | `tiana_search_templates`（按关键词查找有源码的市场模板，同类优先质量分高的）、`tiana_preview_template`（仅供卡片弹窗读取交互预览）、`tiana_select_template`（按需求搜索后展示至多四个可编辑模板，支持带主关键词打开官方市场、粘贴模板链接制作，点选或从零制作后在当前会话继续）、 `tiana_open_studio`（仅提及插件时优先调用，展示「Tiana」应用创建指南，用户可选用示例填写新会话草稿）、`tiana_account_status`（只读查询当前授权账号、空间、角色与用量概览）、`tiana_cli_auth_code`（签发 60 秒有效、单次消费的一次性 CLI 交接码，不返回明文 AT/RT） |
 
 ## 问卷字段填写单（分平台原生 CLI）
 

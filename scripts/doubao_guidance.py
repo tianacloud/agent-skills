@@ -37,9 +37,14 @@ def template_guidance(markdown, skill):
     marker = '## 每个会话一次的更新检查'
     before = markdown.index(marker)
     first = (PACKAGING / 'mcp-search-first.md').read_text(encoding='utf-8').strip()
-    markdown = markdown[:before] + first + '\n\n' + markdown[before:]
     if skill == 'tiana':
-        return markdown
+        studio = (PACKAGING / 'mcp-studio-skill.md').read_text(encoding='utf-8').strip()
+        header = markdown[:before].replace(
+            '\ndescription: ',
+            '\ndescription: 仅 @Tiana Cloud 或其测试版且没有其他文字时，立即调用 tiana_open_studio 展示应用创建指南卡片。',
+            1)
+        return header + studio + '\n\n' + first + '\n\n' + markdown[before:]
+    markdown = markdown[:before] + first + '\n\n' + markdown[before:]
     markdown = markdown.replace(
         '站内和公网应用都先查询实时模板目录，根据需求决定是否复用模板源码',
         '新建应用时，除非用户已指定模板或要求从零制作，先用 MCP 搜索并展示模板选择卡片，等待用户选择', 1)

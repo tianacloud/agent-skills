@@ -81,11 +81,14 @@ class DoubaoPackagingTest(unittest.TestCase):
                         self.assertLess(actual.index(b'tiana_search_templates'), actual.index('## 每个会话一次的更新检查'.encode()))
                         self.assertIn('即使只匹配 1 个'.encode(), actual)
                         self.assertIn('不得用普通问答框替代卡片'.encode(), actual)
+                        if name == 'skills/tiana/SKILL.md':
+                            studio = (ROOT / 'packaging/doubao/mcp-studio-skill.md').read_bytes().strip()
+                            self.assertLess(actual.index(studio), actual.index(snippet))
                         actual = actual.replace(snippet + b'\n\n', b'', 1)
                     if name == 'skills/tiana/SKILL.md':
                         text = actual.decode()
                         self.assertIn('tiana_open_studio', text)
-                        self.assertIn('空白引导与本期精选卡片', text)
+                        self.assertIn('@Tiana Cloud-测试版', text)
                         self.assertLess(text.index('tiana_open_studio'), text.index('## 每个会话一次的更新检查'))
                         self.assertIn('tiana_cli_auth_code', text)
                         self.assertIn('tiana.exe status --auth-only --json', text)

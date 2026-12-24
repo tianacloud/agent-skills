@@ -79,6 +79,10 @@ class DoubaoPluginPackagingTest(unittest.TestCase):
                     'plugin.json', 'mcp.json', 'com.doubao/cli.json', icon, 'LICENSE', *source_files,
                 ]
                 main_skill = archive.read('skills/tianacloud/SKILL.md')
+                studio = (ROOT / 'packaging/doubao/mcp-studio-skill.md').read_bytes().strip()
+                self.assertIn(b'tiana_open_studio', main_skill.split(b'\n---\n')[0])
+                self.assertIn('@Tiana Cloud-测试版'.encode(), studio)
+                self.assertLess(main_skill.index(studio), main_skill.index(b'tiana_search_templates'))
                 self.assertIn(b'tiana_cli_auth_code', main_skill)
                 self.assertIn(b'tiana_account_status', main_skill)
                 self.assertIn(b'tiana login --code', main_skill)
@@ -120,6 +124,8 @@ class DoubaoPluginPackagingTest(unittest.TestCase):
                         actual = header + delimiter + body
                     if source.suffix == '.md':
                         if name == 'skills/tianacloud/SKILL.md':
+                            actual = actual.replace(studio + b'\n\n', b'', 1)
+                            actual = actual.replace('仅 @Tiana Cloud 或其测试版且没有其他文字时，立即调用 tiana_open_studio 展示应用创建指南卡片。'.encode(), b'', 1)
                             self.assertNotIn('展示浏览器授权链接'.encode(), actual)
                             actual = actual.replace('通过 MCP 一次性交接码登录'.encode(), '展示浏览器授权链接'.encode())
                             actual = actual.replace(b'\n' + skill_snippet + b'\n\n', b'\n', 1)
