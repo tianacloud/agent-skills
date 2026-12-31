@@ -28,6 +28,10 @@ CLI 与 Skills 各自独立比较本包的 npm 最新正式版。下面的版本
 
 CLI 管理检查缓存和共同的 24 小时提醒额度。按更新流程处理 `should_notify`、用户选择和安装核验；未升级时，当前 CLI 满足基线且所需技能可加载即可继续原任务。
 
+## 空间配额受限
+
+遇到 `QUOTA_EXCEEDED` 或 `TENANT_QUOTA_EXCEEDED` 时，按 `tiana` 技能的“空间算力耗尽”指引核对所属空间。确认算力耗尽后，暂停受影响的操作，明确告知用户算力已耗尽，并给出 [前往 Tiana 官网查看用量](https://console.tianacloud.com/console/usage) 的链接。补充算力或等待额度刷新后再继续，不自动重放写入。
+
 ## 先查询并参考模板
 
 **每次创建、修改或发布 Web 应用，都必须在选择托管方式前实际执行 `tiana web list-template --json`。站内、自有域名和 Cloudflare Pages 应用都要查，即使用户未提模板或本会话已查过。** 有 `data.next_cursor` 时，用 `--after CURSOR` 继续查询本次需要的目录页。查询失败时说明原因，按需求继续，不从旧列表选包。

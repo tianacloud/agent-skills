@@ -15,6 +15,10 @@ metadata:
 
 安装、账号与环境选择按 `tiana` 技能。共享各 Tiana 技能本会话的实际更新检查记录；尚未检查时先完成该入口的检查，包括从本会话实际加载的 SKILL.md 的 `metadata.version` 取得 `SKILLS_VERSION`，在同一次 shell 调用中赋值并实际执行 `tiana version check --skills-version "$SKILLS_VERSION" --json`。发现新正式版且 `should_notify=true` 时展示包名与当前/目标版本，询问用户是否升级，仅在同意后安装并核验；Skills 升级会覆盖已有技能并补齐新增技能，询问时说明这一影响。在对话中报告结果与重载要求；提醒节流和未升级时的继续条件按 `tiana` 技能的“更新”指引。两个包各自比较自身 npm 最新版，检查与安装无需 Tiana 登录；暂不登录或不操作云端资源时仍完成此流程。执行前确认 `tiana function --help` 可用；当前最新正式 CLI 仍缺少命令时，报告配套能力尚未可用及两个包的实际版本，等待已验证的配套发布。
 
+## 空间配额受限
+
+遇到 `QUOTA_EXCEEDED` 或 `TENANT_QUOTA_EXCEEDED` 时，按 `tiana` 技能的“空间算力耗尽”指引核对所属空间。确认算力耗尽后，暂停受影响的操作，明确告知用户算力已耗尽，并给出 [前往 Tiana 官网查看用量](https://console.tianacloud.com/console/usage) 的链接。补充算力或等待额度刷新后再继续，不自动重放写入。
+
 ## 创建与修改
 
 按 [后端服务命令](references/commands.md)操作。先确认目标后端服务及其源码 Git，再读取源码。只编辑所需文件，保存得到 Git commit 后显式编译发布。保存源码不会自动编译；发布完成也不会中断正在处理请求的旧进程。如需立即结束当前执行，可在 Console 使用“强制休眠”，下一次请求使用新版本。
